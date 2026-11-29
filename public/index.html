@@ -133,7 +133,7 @@
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
             <h3 class="font-bold text-base text-white">Cycle Start &amp; End-of-Cycle Reset</h3>
-            <p class="text-xs text-slate-400">Set your cycle start date (defaults to the 25th of the selected cycle month) or reset data when a cycle closes.</p>
+            <p class="text-xs text-slate-400">Cycle starts on the 25th of the cycle month; share collection runs from the 25th through the 5th of the next month.</p>
           </div>
           <span id="current-cycle-start-badge" class="px-3 py-1 text-xs font-semibold rounded-full bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 self-start">
             Cycle Start: —
@@ -208,7 +208,7 @@
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
             <h2 class="font-bold text-base text-white">Record Financial Transaction</h2>
-            <p class="text-xs text-slate-400">Cycle month is automatically assigned from the transaction date (25th starts that month's cycle through the 5th).</p>
+            <p class="text-xs text-slate-400">Shares select by Member Name and auto-fill total share; Loan Repayments select the specific Account ID.</p>
           </div>
           <span id="auto-cycle-badge" class="px-3 py-1 text-xs font-semibold rounded-full bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 self-start">
             Assigned Cycle: —
@@ -232,23 +232,37 @@
             <label for="tx-type" class="block text-xs text-slate-400 font-medium mb-1">Transaction Type</label>
             <select id="tx-type" onchange="toggleTxFields()"
               class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500">
-              <option value="Share Contribution">Share Contribution (+Inflow)</option>
-              <option value="Loan Disbursement">Loan Release / Disbursement (-Outflow)</option>
-              <option value="Loan Repayment">Loan Repayment (+Principal &amp; Interest)</option>
+              <option value="Share Contribution">Share Contribution (By Member Name)</option>
+              <option value="Loan Repayment">Loan Repayment (By Specific Account)</option>
+              <option value="Loan Disbursement">Loan Release / Disbursement (By Specific Account)</option>
             </select>
           </div>
 
-          <div>
-            <label for="tx-account-id" class="block text-xs text-slate-400 font-medium mb-1">Member Name or Account ID</label>
-            <input type="text" id="tx-account-id" list="account-suggestions" required placeholder="e.g., Sheila Mae Flores or Krystal-1"
-              class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500" />
-            <datalist id="account-suggestions"></datalist>
+          <!-- Member Selector for Share Contribution -->
+          <div id="tx-member-wrapper">
+            <label for="tx-member-select" class="block text-xs text-slate-400 font-medium mb-1">Member Name</label>
+            <select id="tx-member-select" onchange="onMemberShareSelection()"
+              class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500">
+              <option value="">-- Select Member --</option>
+            </select>
+            <p id="tx-member-accounts-note" class="text-[11px] text-indigo-300 mt-1"></p>
+          </div>
+
+          <!-- Specific Account Selector for Loan Repayment & Loan Disbursement -->
+          <div id="tx-account-wrapper" class="hidden">
+            <label for="tx-account-select" class="block text-xs text-slate-400 font-medium mb-1">Specific Account ID</label>
+            <select id="tx-account-select" onchange="onSpecificAccountSelection()"
+              class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500">
+              <option value="">-- Select Account ID --</option>
+            </select>
+            <p id="tx-account-balance-note" class="text-[11px] text-amber-300 mt-1"></p>
           </div>
 
           <div>
-            <label id="tx-amount-label" for="tx-amount" class="block text-xs text-slate-400 font-medium mb-1">Principal / Share Amount (THB)</label>
-            <input type="number" id="tx-amount" required min="1" step="0.01" placeholder="2000"
+            <label id="tx-amount-label" for="tx-amount" class="block text-xs text-slate-400 font-medium mb-1">Total Share Amount (THB)</label>
+            <input type="number" id="tx-amount" required min="0" step="0.01" placeholder="2000"
               class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500" />
+            <p id="tx-auto-share-hint" class="text-[11px] text-emerald-400 mt-1">Auto-calculated from member's share commitment.</p>
           </div>
 
           <div id="tx-interest-wrapper" class="hidden">
@@ -354,6 +368,7 @@
                 <th class="p-3">Member Name</th>
                 <th class="p-3">Target Share / Mo</th>
                 <th class="p-3">Total Shares Paid</th>
+                <th class="p-3">Loan Balance</th>
                 <th class="p-3">Selected Cycle Status</th>
                 <th class="p-3">Action</th>
               </tr>
@@ -445,15 +460,15 @@
       <div class="bg-slate-900/60 p-6 rounded-2xl border border-slate-800 space-y-4">
         <div class="flex flex-wrap justify-between items-center gap-2">
           <div>
-            <h2 class="font-bold text-base text-white">Group Chat Collection Notice Generator</h2>
-            <p class="text-xs text-slate-400">Automatically checks settled shares for the selected cycle and appends ✅ beside Account IDs only.</p>
+            <h2 class="font-bold text-base text-white">Group Chat Collection &amp; Loan Summary Notice</h2>
+            <p class="text-xs text-slate-400">Includes share collection status for the cycle window plus active &amp; prior loan balances so nothing is missed.</p>
           </div>
           <button onclick="copyNoticeText()"
             class="bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-xs px-4 py-2 rounded-xl transition">
             Copy Notice
           </button>
         </div>
-        <textarea id="notice-output" rows="12" readonly
+        <textarea id="notice-output" rows="16" readonly
           class="w-full bg-slate-950 border border-slate-800 rounded-xl p-4 text-sm text-slate-200 font-mono focus:outline-none"></textarea>
       </div>
     </section>
@@ -486,6 +501,7 @@
     }
 
     // ==================== CO-OP CYCLE & SCHEMA HELPERS ====================
+    // Cycle starts on the 25th of the cycle month; share collection spans the 25th to the 5th of next month.
     function getCoopCycleMonth(dateStr) {
       if (!dateStr || !/^\d{4}-\d{2}-\d{2}$/.test(String(dateStr).slice(0, 10))) {
         const now = new Date();
@@ -537,7 +553,7 @@
       const nextCycle = addMonthsToCycle(cycleStr, 1);
       const [, nm] = nextCycle.split('-').map(Number);
       const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-      return `${monthNames[m - 1]} ${y} (${monthNames[m - 1]} 25 – ${monthNames[nm - 1]} 5)`;
+      return `${monthNames[m - 1]} ${y} (Collection: ${monthNames[m - 1]} 25 – ${monthNames[nm - 1]} 5)`;
     }
 
     function getTxCategory(rawType) {
@@ -563,6 +579,10 @@
     }
 
     function getTxDisplayName(tx) {
+      const cat = getTxCategory(tx.type);
+      if (cat === 'SHARE') {
+        return tx.memberName || tx.accId || tx.accountId || 'Unassigned';
+      }
       return tx.accId || tx.accountId || tx.memberName || 'Unassigned';
     }
 
@@ -578,6 +598,40 @@
       if (txName && accName && txName === accName) return true;
 
       return false;
+    }
+
+    function getMemberSummaries() {
+      const map = new Map();
+      accounts.forEach(acc => {
+        const name = String(acc.memberName || acc.accountId || '').trim();
+        if (!name) return;
+        const key = name.toLowerCase();
+        if (!map.has(key)) {
+          map.set(key, {
+            memberName: name,
+            totalMonthlyShare: 0,
+            accountIds: []
+          });
+        }
+        const entry = map.get(key);
+        entry.totalMonthlyShare += Number(acc.monthlyShare) || 0;
+        if (acc.accountId) entry.accountIds.push(acc.accountId);
+      });
+      return Array.from(map.values());
+    }
+
+    function getAccountLoanBalance(accountId) {
+      const target = String(accountId || '').trim().toLowerCase();
+      let disbursed = 0;
+      let repaid = 0;
+      transactions.forEach(tx => {
+        const cat = getTxCategory(tx.type);
+        const txAcc = String(tx.accId || tx.accountId || '').trim().toLowerCase();
+        if (txAcc !== target) return;
+        if (cat === 'LOAN_DISBURSEMENT') disbursed += getTxAmount(tx);
+        if (cat === 'LOAN_REPAYMENT') repaid += getTxAmount(tx);
+      });
+      return Math.max(0, disbursed - repaid);
     }
 
     function isSabbathNow() {
@@ -851,6 +905,59 @@
       return `฿${(Number(num) || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
     }
 
+    // ==================== ENTRY SELECTORS & AUTO-SHARE ====================
+    function populateEntrySelectors() {
+      const memberSelect = document.getElementById('tx-member-select');
+      const accountSelect = document.getElementById('tx-account-select');
+      const prevMember = memberSelect.value;
+      const prevAccount = accountSelect.value;
+
+      const members = getMemberSummaries();
+      memberSelect.innerHTML = '<option value="">-- Select Member Name --</option>';
+      members.forEach(m => {
+        memberSelect.innerHTML += `<option value="${escapeHtml(m.memberName)}">${escapeHtml(m.memberName)} (Target: ${formatTHB(m.totalMonthlyShare)})</option>`;
+      });
+      if (prevMember) memberSelect.value = prevMember;
+
+      accountSelect.innerHTML = '<option value="">-- Select Specific Account ID --</option>';
+      accounts.forEach(acc => {
+        const bal = getAccountLoanBalance(acc.accountId);
+        const balLabel = bal > 0 ? ` — Loan Bal: ${formatTHB(bal)}` : '';
+        accountSelect.innerHTML += `<option value="${escapeHtml(acc.accountId)}">${escapeHtml(acc.accountId)} (${escapeHtml(acc.memberName)})${balLabel}</option>`;
+      });
+      if (prevAccount) accountSelect.value = prevAccount;
+    }
+
+    function onMemberShareSelection() {
+      const chosenName = document.getElementById('tx-member-select').value;
+      const members = getMemberSummaries();
+      const match = members.find(m => m.memberName.toLowerCase() === chosenName.toLowerCase());
+
+      if (!match) {
+        document.getElementById('tx-member-accounts-note').textContent = '';
+        return;
+      }
+
+      document.getElementById('tx-amount').value = Number(match.totalMonthlyShare || 0).toFixed(2);
+      document.getElementById('tx-member-accounts-note').textContent =
+        match.accountIds.length > 0
+          ? `Linked accounts: ${match.accountIds.join(', ')} • Total share: ${formatTHB(match.totalMonthlyShare)}`
+          : `Total share: ${formatTHB(match.totalMonthlyShare)}`;
+    }
+
+    function onSpecificAccountSelection() {
+      const chosenAccId = document.getElementById('tx-account-select').value;
+      const noteEl = document.getElementById('tx-account-balance-note');
+      if (!chosenAccId) {
+        noteEl.textContent = '';
+        return;
+      }
+      const bal = getAccountLoanBalance(chosenAccId);
+      noteEl.textContent = bal > 0
+        ? `Outstanding loan balance on ${chosenAccId}: ${formatTHB(bal)}`
+        : `No active loan balance on ${chosenAccId}.`;
+    }
+
     // ==================== UI RENDERING ====================
     function refreshAllViews() {
       const selectedCycle = document.getElementById('cycle-filter').value;
@@ -884,6 +991,7 @@
 
       document.getElementById('calc-pool-badge').textContent = `Available Pool (${selectedCycle}): ${formatTHB(m.availableCyclePool)}`;
 
+      populateEntrySelectors();
       renderAccountsTable(selectedCycle);
       renderTransactionsTable();
       renderNoticeGenerator(selectedCycle);
@@ -914,14 +1022,11 @@
 
     function renderAccountsTable(selectedCycle) {
       const tbody = document.getElementById('accounts-table-body');
-      const datalist = document.getElementById('account-suggestions');
       tbody.innerHTML = '';
-      datalist.innerHTML = '';
 
       accounts.forEach(acc => {
         const safeAccountId = escapeHtml(acc.accountId);
         const safeMemberName = escapeHtml(acc.memberName);
-        datalist.innerHTML += `<option value="${escapeHtml(acc.accountId)}"><option value="${escapeHtml(acc.memberName)}">`;
 
         const totalPaid = transactions
           .filter(t => getTxCategory(t.type) === 'SHARE' && matchesAccount(t, acc))
@@ -931,6 +1036,7 @@
           .filter(t => getTxCategory(t.type) === 'SHARE' && getTxCycle(t) === selectedCycle && matchesAccount(t, acc))
           .reduce((sum, t) => sum + getTxAmount(t), 0);
 
+        const loanBal = getAccountLoanBalance(acc.accountId);
         const targetShare = Number(acc.monthlyShare) || 0;
         const isSettled = cyclePaid > 0 && (targetShare <= 0 || cyclePaid >= targetShare);
 
@@ -940,6 +1046,7 @@
             <td class="p-3 text-slate-300">${safeMemberName}</td>
             <td class="p-3">${formatTHB(targetShare)}</td>
             <td class="p-3 text-emerald-400 font-semibold">${formatTHB(totalPaid)}</td>
+            <td class="p-3 ${loanBal > 0 ? 'text-amber-400 font-semibold' : 'text-slate-400'}">${formatTHB(loanBal)}</td>
             <td class="p-3">
               ${isSettled
                 ? `<span class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">Settled (${formatTHB(cyclePaid)})</span>`
@@ -998,11 +1105,15 @@
     }
 
     function renderNoticeGenerator(selectedCycle) {
+      const m = getCycleMetrics(selectedCycle);
       const windowLabel = formatCycleLabel(selectedCycle);
       const lines = [
-        `FUNDSQUAD CO-OP — COLLECTION NOTICE`,
+        `FUNDSQUAD CO-OP — SUMMARY & COLLECTION NOTICE`,
         `Cycle: ${windowLabel}`,
-        `----------------------------------------`
+        `Active Loans Out (All Prior & Current): ${formatTHB(m.activeLoansOut)}`,
+        `Available Loan Pool: ${formatTHB(m.availableCyclePool)}`,
+        `----------------------------------------`,
+        `SHARES FOR THIS CYCLE:`
       ];
 
       if (accounts.length === 0) {
@@ -1019,8 +1130,22 @@
         });
       }
 
+      const activeLoanAccounts = accounts
+        .map(acc => ({ acc, bal: getAccountLoanBalance(acc.accountId) }))
+        .filter(item => item.bal > 0);
+
       lines.push(`----------------------------------------`);
-      lines.push(`Please settle within the 25th – 5th window.`);
+      lines.push(`OUTSTANDING LOANS BY ACCOUNT:`);
+      if (activeLoanAccounts.length === 0) {
+        lines.push('None');
+      } else {
+        activeLoanAccounts.forEach(({ acc, bal }) => {
+          lines.push(`• ${acc.accountId} (${acc.memberName}): ${formatTHB(bal)}`);
+        });
+      }
+
+      lines.push(`----------------------------------------`);
+      lines.push(`Share collection window: 25th – 5th.`);
       document.getElementById('notice-output').value = lines.join('\n');
     }
 
@@ -1060,8 +1185,24 @@
 
     function toggleTxFields() {
       const cat = getTxCategory(document.getElementById('tx-type').value);
+      const isShare = cat === 'SHARE';
+
+      document.getElementById('tx-member-wrapper').classList.toggle('hidden', !isShare);
+      document.getElementById('tx-account-wrapper').classList.toggle('hidden', isShare);
       document.getElementById('tx-interest-wrapper').classList.toggle('hidden', cat !== 'LOAN_REPAYMENT');
       document.getElementById('tx-loan-meta-wrapper').classList.toggle('hidden', cat !== 'LOAN_DISBURSEMENT');
+
+      document.getElementById('tx-amount-label').textContent = isShare
+        ? 'Total Share Amount (THB)'
+        : 'Principal Amount (THB)';
+      document.getElementById('tx-auto-share-hint').classList.toggle('hidden', !isShare);
+
+      if (isShare) {
+        onMemberShareSelection();
+      } else {
+        onSpecificAccountSelection();
+      }
+
       syncAutoCyclePreview(false);
     }
 
@@ -1076,7 +1217,6 @@
       const cycleMonth = document.getElementById('tx-cycle-month').value || getCoopCycleMonth(date);
       const rawType = document.getElementById('tx-type').value;
       const cat = getTxCategory(rawType);
-      const accountInput = document.getElementById('tx-account-id').value.trim();
       const amount = parseFloat(document.getElementById('tx-amount').value) || 0;
       const interest = cat === 'LOAN_REPAYMENT' ? (parseFloat(document.getElementById('tx-interest').value) || 0) : 0;
 
@@ -1088,19 +1228,38 @@
         }
       }
 
-      const matchedAcc = accounts.find(a =>
-        String(a.accountId).toLowerCase() === accountInput.toLowerCase() ||
-        String(a.memberName).toLowerCase() === accountInput.toLowerCase()
-      );
+      let accId = null;
+      let accountId = null;
+      let memberName = '';
+
+      if (cat === 'SHARE') {
+        memberName = document.getElementById('tx-member-select').value.trim();
+        if (!memberName) {
+          showToast('Please select a member name for share contribution.', 'error');
+          return;
+        }
+        const firstAcc = accounts.find(a => String(a.memberName).toLowerCase() === memberName.toLowerCase());
+        accId = firstAcc ? firstAcc.accountId : null;
+        accountId = firstAcc ? firstAcc.accountId : memberName;
+      } else {
+        accountId = document.getElementById('tx-account-select').value.trim();
+        if (!accountId) {
+          showToast('Please select a specific Account ID.', 'error');
+          return;
+        }
+        accId = accountId;
+        const matchedAcc = accounts.find(a => String(a.accountId).toLowerCase() === accountId.toLowerCase());
+        memberName = matchedAcc ? matchedAcc.memberName : accountId;
+      }
 
       const txObj = {
         id: `TX-${Date.now()}`,
         date,
         cycleMonth,
         type: rawType,
-        accId: matchedAcc ? matchedAcc.accountId : null,
-        accountId: matchedAcc ? matchedAcc.accountId : accountInput,
-        memberName: matchedAcc ? matchedAcc.memberName : accountInput,
+        accId,
+        accountId,
+        memberName,
         amount,
         interest,
         meta: cat === 'LOAN_DISBURSEMENT' ? {
@@ -1211,7 +1370,7 @@
       const textarea = document.getElementById('notice-output');
       textarea.select();
       navigator.clipboard.writeText(textarea.value);
-      showToast('Collection notice copied to clipboard!');
+      showToast('Collection & loan summary copied to clipboard!');
     }
 
     function showToast(msg, type = 'success') {
@@ -1234,6 +1393,7 @@
 
       document.getElementById('cycle-filter').value = activeCycle;
       document.getElementById('tx-date').value = todayStr;
+      toggleTxFields();
       syncAutoCyclePreview(true);
 
       if (isSabbathNow()) {
