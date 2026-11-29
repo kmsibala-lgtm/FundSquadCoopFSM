@@ -1,0 +1,942 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FundSquad Co-Op — Financial Management System</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Plus Jakarta Sans', sans-serif; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #020617; }
+    ::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 9999px; }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen antialiased flex flex-col lg:flex-row">
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden px-4 py-3 rounded-xl text-sm font-semibold shadow-2xl border transition-all"></div>
+
+  <!-- Sidebar Navigation -->
+  <aside class="w-full lg:w-64 bg-slate-900 border-b lg:border-b-0 lg:border-r border-slate-800 p-4 flex flex-col justify-between shrink-0">
+    <div class="space-y-6">
+      <!-- Brand -->
+      <div class="flex items-center gap-3 px-2">
+        <div class="w-10 h-10 rounded-xl bg-indigo-600 flex items-center justify-center font-black text-xl text-white shadow-lg shadow-indigo-500/20">
+          FS
+        </div>
+        <div>
+          <h1 class="font-bold text-base leading-tight text-white">FundSquad Co-Op</h1>
+          <p class="text-[11px] text-slate-400">Ledger &amp; Loan Management</p>
+        </div>
+      </div>
+
+      <!-- Active Cycle Viewing Filter -->
+      <div class="bg-slate-950/70 p-3 rounded-xl border border-slate-800 space-y-1.5">
+        <label for="cycle-filter" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+          Viewing Cycle Month
+        </label>
+        <input type="month" id="cycle-filter" onchange="onCycleFilterChange()"
+          class="w-full bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-500" />
+        <p id="cycle-window-label" class="text-[11px] text-indigo-400 font-medium"></p>
+      </div>
+
+      <!-- Nav Links -->
+      <nav class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-1 gap-1.5">
+        <button onclick="switchTab('dashboard')" id="nav-dashboard"
+          class="nav-btn text-left px-3 py-2.5 rounded-xl text-sm font-semibold bg-indigo-600 text-white transition">
+          Dashboard &amp; Recon
+        </button>
+        <button onclick="switchTab('ledger')" id="nav-ledger"
+          class="nav-btn text-left px-3 py-2.5 rounded-xl text-sm font-semibold text-slate-400 hover:bg-slate-800 hover:text-white transition">
+          Transactions &amp; Entry
+        </button>
+        <button onclick="switchTab('members')" id="nav-members"
+          class="nav-btn text-left px-3 py-2.5 rounded-xl text-sm font-semibold text-slate-400 hover:bg-slate-800 hover:text-white transition">
+          Members &amp; Accounts
+        </button>
+        <button onclick="switchTab('loans')" id="nav-loans"
+          class="nav-btn text-left px-3 py-2.5 rounded-xl text-sm font-semibold text-slate-400 hover:bg-slate-800 hover:text-white transition">
+          Loans &amp; Calculator
+        </button>
+        <button onclick="switchTab('notices')" id="nav-notices"
+          class="nav-btn text-left px-3 py-2.5 rounded-xl text-sm font-semibold text-slate-400 hover:bg-slate-800 hover:text-white transition">
+          Summary &amp; Notices
+        </button>
+      </nav>
+    </div>
+
+    <!-- System Status & Sabbath Notice -->
+    <div class="mt-6 pt-4 border-t border-slate-800 space-y-2">
+      <div id="db-status-badge" class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-slate-400 flex items-center justify-between">
+        <span>Storage</span>
+        <span id="db-status-text" class="font-semibold text-emerald-400">Syncing...</span>
+      </div>
+      <div id="sabbath-banner" class="hidden px-3 py-2 rounded-xl bg-amber-500/10 border border-amber-500/30 text-[11px] text-amber-300 font-medium">
+        Sabbath Observance Active (Fri 18:00 – Sat 18:00): New transactions paused.
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main Content Area -->
+  <main class="flex-1 p-4 sm:p-8 max-w-7xl mx-auto w-full space-y-6">
+
+    <!-- ==================== TAB 1: DASHBOARD & RECONCILIATION ==================== -->
+    <section id="tab-dashboard" class="tab-panel space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div>
+          <h2 class="text-xl font-bold text-white">Co-Op Overview</h2>
+          <p class="text-xs text-slate-400">Real-time equity, available loan pool, and bank reconciliation</p>
+        </div>
+        <button onclick="loadDataFromDatabase()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold px-4 py-2 rounded-xl border border-slate-700 transition self-start">
+          Refresh from Database
+        </button>
+      </div>
+
+      <!-- KPI Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        <div class="bg-slate-900/60 p-5 rounded-2xl border border-slate-800 space-y-1">
+          <p class="text-xs text-slate-400 font-medium uppercase tracking-wider">Total Share Equity</p>
+          <h3 id="kpi-total-shares" class="text-2xl font-bold text-emerald-400">฿0.00</h3>
+          <p id="kpi-cycle-shares" class="text-xs text-slate-400">Cycle collected: ฿0.00</p>
+        </div>
+
+        <div class="bg-slate-900/60 p-5 rounded-2xl border border-slate-800 space-y-1">
+          <p class="text-xs text-slate-400 font-medium uppercase tracking-wider">Available Loan Pool</p>
+          <h3 id="kpi-available-pool" class="text-2xl font-bold text-indigo-400">฿0.00</h3>
+          <p class="text-xs text-slate-400">Cycle cash ready for release</p>
+        </div>
+
+        <div class="bg-slate-900/60 p-5 rounded-2xl border border-slate-800 space-y-1">
+          <p class="text-xs text-slate-400 font-medium uppercase tracking-wider">Active Loans Out</p>
+          <h3 id="kpi-active-loans" class="text-2xl font-bold text-amber-400">฿0.00</h3>
+          <p id="kpi-interest-pool" class="text-xs text-amber-400/80">Cycle interest earned: ฿0.00</p>
+        </div>
+
+        <div class="bg-slate-900/60 p-5 rounded-2xl border border-slate-800 space-y-1">
+          <p class="text-xs text-slate-400 font-medium uppercase tracking-wider">Ledger Cash Balance</p>
+          <h3 id="kpi-ledger-balance" class="text-2xl font-bold text-white">฿0.00</h3>
+          <p class="text-xs text-slate-400">Cumulative inflows minus outflows</p>
+        </div>
+      </div>
+
+      <!-- Bank Reconciliation & Dividend Estimator -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="bg-slate-900/60 p-6 rounded-2xl border border-slate-800 space-y-4">
+          <h3 class="font-bold text-base text-white">Bank Statement Reconciliation</h3>
+          <p class="text-xs text-slate-400">Compare your actual Co-Op bank balance against the calculated ledger balance.</p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="bg-slate-950/60 p-4 rounded-xl border border-slate-800/80">
+              <p class="text-xs text-slate-400">Calculated Ledger Balance</p>
+              <p id="recon-ledger" class="text-lg font-bold text-white mt-1">฿0.00</p>
+            </div>
+            <div>
+              <label class="block text-xs text-slate-400 font-medium mb-1">Actual Bank Balance (THB)</label>
+              <input type="number" id="recon-bank-input" step="0.01" placeholder="0.00" oninput="updateReconciliation()"
+                class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500" />
+            </div>
+          </div>
+          <div id="recon-result" class="p-3 rounded-xl bg-slate-950 border border-slate-800 text-xs text-slate-400">
+            Enter actual bank balance to check variance.
+          </div>
+        </div>
+
+        <!-- Cycle Interest Dividend Pool -->
+        <div class="bg-slate-900/60 p-6 rounded-2xl border border-slate-800 space-y-4">
+          <h3 class="font-bold text-base text-white">Cycle Interest Dividend Pool</h3>
+          <p class="text-xs text-slate-400">Equal distribution of interest collected in the selected cycle across active accounts.</p>
+          <div class="grid grid-cols-3 gap-3">
+            <div class="bg-slate-950/60 p-3 rounded-xl border border-slate-800/80">
+              <p class="text-[11px] text-slate-400">Cycle Interest</p>
+              <p id="div-pool-total" class="text-base font-bold text-amber-400 mt-1">฿0.00</p>
+            </div>
+            <div class="bg-slate-950/60 p-3 rounded-xl border border-slate-800/80">
+              <p class="text-[11px] text-slate-400">Active Accounts</p>
+              <p id="div-account-count" class="text-base font-bold text-white mt-1">0</p>
+            </div>
+            <div class="bg-slate-950/60 p-3 rounded-xl border border-slate-800/80">
+              <p class="text-[11px] text-slate-400">Per Account</p>
+              <p id="div-per-account" class="text-base font-bold text-emerald-400 mt-1">฿0.00</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: TRANSACTIONS & ENTRY ==================== -->
+    <section id="tab-ledger" class="tab-panel hidden space-y-6">
+      <div class="bg-slate-900/60 p-6 rounded-2xl border border-slate-800 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h2 class="font-bold text-base text-white">Record Financial Transaction</h2>
+            <p class="text-xs text-slate-400">Cycle month is automatically assigned from the transaction date (25th starts that month's cycle through the 5th).</p>
+          </div>
+          <span id="auto-cycle-badge" class="px-3 py-1 text-xs font-semibold rounded-full bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 self-start">
+            Assigned Cycle: —
+          </span>
+        </div>
+
+        <form id="tx-form" onsubmit="handleTransactionSubmit(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div>
+            <label class="block text-xs text-slate-400 font-medium mb-1">Transaction Date</label>
+            <input type="date" id="tx-date" required onchange="syncAutoCyclePreview()"
+              class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500" />
+          </div>
+
+          <div>
+            <label class="block text-xs text-slate-400 font-medium mb-1">Assigned Cycle Month (Auto)</label>
+            <input type="month" id="tx-cycle-month" required
+              class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-indigo-300 font-semibold focus:outline-none focus:border-indigo-500" />
+          </div>
+
+          <div>
+            <label class="block text-xs text-slate-400 font-medium mb-1">Transaction Type</label>
+            <select id="tx-type" onchange="toggleTxFields()"
+              class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500">
+              <option value="SHARE">Share Contribution (+Inflow)</option>
+              <option value="LOAN_DISBURSEMENT">Loan Release / Disbursement (-Outflow)</option>
+              <option value="LOAN_REPAYMENT">Loan Repayment (+Principal &amp; Interest)</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs text-slate-400 font-medium mb-1">Account ID (e.g., Krystal-1)</label>
+            <input type="text" id="tx-account-id" list="account-suggestions" required placeholder="MemberID-1"
+              class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500" />
+            <datalist id="account-suggestions"></datalist>
+          </div>
+
+          <div>
+            <label id="tx-amount-label" class="block text-xs text-slate-400 font-medium mb-1">Principal / Share Amount (THB)</label>
+            <input type="number" id="tx-amount" required min="1" step="0.01" placeholder="2000"
+              class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500" />
+          </div>
+
+          <div id="tx-interest-wrapper" class="hidden">
+            <label class="block text-xs text-slate-400 font-medium mb-1">Interest Portion (THB)</label>
+            <input type="number" id="tx-interest" min="0" step="0.01" value="0"
+              class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-amber-300 focus:outline-none focus:border-indigo-500" />
+          </div>
+
+          <div id="tx-loan-meta-wrapper" class="hidden sm:col-span-2 lg:col-span-3 grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2 border-t border-slate-800">
+            <div>
+              <label class="block text-xs text-slate-400 font-medium mb-1">Borrower Category</label>
+              <select id="tx-borrower-cat" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white">
+                <option value="MEMBER">Member (3% / mo)</option>
+                <option value="NON_MEMBER">Non-Member (5% / mo, Guarantor Req.)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs text-slate-400 font-medium mb-1">Term (1–8 Months)</label>
+              <input type="number" id="tx-loan-term" min="1" max="8" value="4"
+                class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white" />
+            </div>
+            <div>
+              <label class="block text-xs text-slate-400 font-medium mb-1">Guarantor Account ID (if Non-Member)</label>
+              <input type="text" id="tx-guarantor" placeholder="Optional for members"
+                class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white" />
+            </div>
+          </div>
+
+          <div class="sm:col-span-2 lg:col-span-3 flex items-center justify-between pt-2">
+            <p id="tx-first-due-hint" class="text-xs text-slate-400"></p>
+            <button type="submit" id="tx-submit-btn"
+              class="bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-sm px-6 py-2.5 rounded-xl transition shadow-lg shadow-indigo-600/20">
+              Save Transaction
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Filtered Transaction Log -->
+      <div class="bg-slate-900/60 rounded-2xl border border-slate-800 overflow-hidden">
+        <div class="p-4 border-b border-slate-800 flex flex-wrap justify-between items-center gap-2">
+          <div>
+            <h3 class="font-bold text-base text-white">Transaction Log</h3>
+            <p class="text-xs text-slate-400">Showing entries assigned to selected cycle month</p>
+          </div>
+          <label class="flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
+            <input type="checkbox" id="show-all-cycles" onchange="renderTransactionsTable()" class="rounded bg-slate-800 border-slate-700 text-indigo-600" />
+            Show all cycles
+          </label>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-sm text-slate-300">
+            <thead class="bg-slate-950 text-xs text-slate-400 uppercase tracking-wider border-b border-slate-800">
+              <tr>
+                <th class="p-3">Actual Date</th>
+                <th class="p-3">Cycle Month</th>
+                <th class="p-3">Account ID</th>
+                <th class="p-3">Type</th>
+                <th class="p-3">Principal / Share</th>
+                <th class="p-3">Interest</th>
+                <th class="p-3">Notes / First Due</th>
+              </tr>
+            </thead>
+            <tbody id="tx-table-body" class="divide-y divide-slate-800/50"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: MEMBERS & ACCOUNTS ==================== -->
+    <section id="tab-members" class="tab-panel hidden space-y-6">
+      <div class="bg-slate-900/60 p-6 rounded-2xl border border-slate-800 space-y-4">
+        <h2 class="font-bold text-base text-white">Register Member Account</h2>
+        <p class="text-xs text-slate-400">Generates sequential Account IDs (e.g., <span class="text-white font-semibold">Krystal-1</span>) up to a maximum of 5 accounts per member.</p>
+        <form onsubmit="handleAddAccount(event)" class="grid grid-cols-1 sm:grid-cols-3 gap-4 items-end">
+          <div>
+            <label class="block text-xs text-slate-400 font-medium mb-1">Member Base Name / Prefix</label>
+            <input type="text" id="new-member-name" required placeholder="e.g., Krystal"
+              class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 font-medium mb-1">Monthly Share Commitment (THB)</label>
+            <input type="number" id="new-member-share" required min="500" step="500" value="2000"
+              class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500" />
+          </div>
+          <button type="submit"
+            class="bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-sm px-6 py-2.5 rounded-xl transition shadow-lg shadow-indigo-600/20">
+            Add Account
+          </button>
+        </form>
+      </div>
+
+      <div class="bg-slate-900/60 rounded-2xl border border-slate-800 overflow-hidden">
+        <div class="p-4 border-b border-slate-800">
+          <h3 class="font-bold text-base text-white">Registered Accounts Directory</h3>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-sm text-slate-300">
+            <thead class="bg-slate-950 text-xs text-slate-400 uppercase tracking-wider border-b border-slate-800">
+              <tr>
+                <th class="p-3">Account ID</th>
+                <th class="p-3">Member Group</th>
+                <th class="p-3">Target Share / Mo</th>
+                <th class="p-3">Total Shares Paid</th>
+                <th class="p-3">Active Cycle Status</th>
+              </tr>
+            </thead>
+            <tbody id="accounts-table-body" class="divide-y divide-slate-800/50"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: LOANS & CALCULATOR ==================== -->
+    <section id="tab-loans" class="tab-panel hidden space-y-6">
+      <div class="bg-slate-900/60 p-6 rounded-2xl border border-slate-800 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="font-bold text-base text-white">Diminishing-Balance Loan Calculator</h2>
+            <p class="text-xs text-slate-400">Member Rate: 3% / mo &bull; Non-Member Rate: 5% / mo &bull; Term: 1–8 Months</p>
+          </div>
+          <span id="calc-pool-badge" class="px-3 py-1 text-xs font-semibold rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+            Current Cycle Available Pool: ฿0.00
+          </span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div>
+            <label class="block text-xs text-slate-400 font-medium mb-1">Borrower Type</label>
+            <select id="calc-rate" onchange="calculateLoanSchedule()"
+              class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500">
+              <option value="0.03">Member Loan (3% / mo)</option>
+              <option value="0.05">Non-Member Loan (5% / mo)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 font-medium mb-1">Loan Principal (THB)</label>
+            <input type="number" id="calc-principal" value="10000" min="500" step="500" oninput="calculateLoanSchedule()"
+              class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 font-medium mb-1">Term (1–8 Months)</label>
+            <input type="number" id="calc-term" value="4" min="1" max="8" oninput="calculateLoanSchedule()"
+              class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500" />
+          </div>
+        </div>
+
+        <p id="calc-pool-warning" class="hidden text-xs text-amber-400 font-medium"></p>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
+          <div class="bg-slate-950/60 p-4 rounded-xl border border-slate-800/80">
+            <p class="text-xs text-slate-400 uppercase tracking-wider">Month 1 Due</p>
+            <p id="calc-m1" class="text-xl font-bold text-indigo-400 mt-1">฿0.00</p>
+          </div>
+          <div class="bg-slate-950/60 p-4 rounded-xl border border-slate-800/80">
+            <p class="text-xs text-slate-400 uppercase tracking-wider">Total Interest</p>
+            <p id="calc-interest" class="text-xl font-bold text-amber-400 mt-1">฿0.00</p>
+          </div>
+          <div class="bg-slate-950/60 p-4 rounded-xl border border-slate-800/80">
+            <p class="text-xs text-slate-400 uppercase tracking-wider">Total Repayment</p>
+            <p id="calc-total" class="text-xl font-bold text-emerald-400 mt-1">฿0.00</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-slate-900/60 rounded-2xl border border-slate-800 overflow-hidden">
+        <div class="p-4 border-b border-slate-800 flex justify-between items-center">
+          <h3 class="font-bold text-base text-white">Amortization Schedule</h3>
+          <span id="calc-first-cycle-label" class="text-xs text-indigo-400 font-medium"></span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-sm text-slate-300">
+            <thead class="bg-slate-950 text-xs text-slate-400 uppercase tracking-wider border-b border-slate-800">
+              <tr>
+                <th class="p-3">Installment</th>
+                <th class="p-3">Due Cycle</th>
+                <th class="p-3">Beginning Balance</th>
+                <th class="p-3">Principal</th>
+                <th class="p-3">Interest</th>
+                <th class="p-3 text-indigo-400">Total Due</th>
+                <th class="p-3">Ending Balance</th>
+              </tr>
+            </thead>
+            <tbody id="calc-schedule-body" class="divide-y divide-slate-800/50"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 5: SUMMARY & NOTICE GENERATOR ==================== -->
+    <section id="tab-notices" class="tab-panel hidden space-y-6">
+      <div class="bg-slate-900/60 p-6 rounded-2xl border border-slate-800 space-y-4">
+        <div class="flex flex-wrap justify-between items-center gap-2">
+          <div>
+            <h2 class="font-bold text-base text-white">Group Chat Collection Notice Generator</h2>
+            <p class="text-xs text-slate-400">Automatically checks settled shares for the selected cycle and appends ✅ beside Account IDs only.</p>
+          </div>
+          <button onclick="copyNoticeText()"
+            class="bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-xs px-4 py-2 rounded-xl transition">
+            Copy Notice
+          </button>
+        </div>
+        <textarea id="notice-output" rows="12" readonly
+          class="w-full bg-slate-950 border border-slate-800 rounded-xl p-4 text-sm text-slate-200 font-mono focus:outline-none"></textarea>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    // ==================== GLOBAL STATE ====================
+    let accounts = [];      // [{ accountId, memberName, monthlyShare }]
+    let transactions = [];  // [{ id, date, cycleMonth, type, accountId, amount, interest, meta }]
+
+    // ==================== CO-OP CYCLE DATE LOGIC ====================
+    /**
+     * Maps a YYYY-MM-DD date string to its Co-Op Cycle Month (YYYY-MM).
+     * Rule:
+     * - Day >= 25 starts THAT calendar month's cycle (e.g., Oct 25 -> 2026-10, Nov 28 -> 2026-11).
+     * - Day < 25 (such as Nov 1-5) belongs to the PREVIOUS calendar month's cycle (e.g., Nov 3 -> 2026-10).
+     */
+    function getCoopCycleMonth(dateStr) {
+      if (!dateStr || !/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
+        const now = new Date();
+        dateStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+      }
+      const [year, month, day] = dateStr.split('-').map(Number);
+      let cycleYear = year;
+      let cycleMonth = month;
+
+      if (day < 25) {
+        cycleMonth -= 1;
+        if (cycleMonth < 1) {
+          cycleMonth = 12;
+          cycleYear -= 1;
+        }
+      }
+      return `${cycleYear}-${String(cycleMonth).padStart(2, '0')}`;
+    }
+
+    /**
+     * Advances a YYYY-MM cycle string by N months.
+     * Used to determine when Loan Repayment Month 1 begins (disbursement cycle + 1 month).
+     */
+    function addMonthsToCycle(cycleStr, offset) {
+      let [year, month] = cycleStr.split('-').map(Number);
+      month += offset;
+      while (month > 12) {
+        month -= 12;
+        year += 1;
+      }
+      while (month < 1) {
+        month += 12;
+        year -= 1;
+      }
+      return `${year}-${String(month).padStart(2, '0')}`;
+    }
+
+    function formatCycleLabel(cycleStr) {
+      const [y, m] = cycleStr.split('-').map(Number);
+      const nextCycle = addMonthsToCycle(cycleStr, 1);
+      const [ny, nm] = nextCycle.split('-').map(Number);
+      const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+      return `${monthNames[m - 1]} ${y} (${monthNames[m - 1]} 25 – ${monthNames[nm - 1]} 5)`;
+    }
+
+    function isSabbathNow() {
+      const now = new Date();
+      const day = now.getDay(); // 5 = Fri, 6 = Sat
+      const mins = now.getHours() * 60 + now.getMinutes();
+      return (day === 5 && mins >= 18 * 60) || (day === 6 && mins < 18 * 60);
+    }
+
+    // ==================== PERSISTENT API + LOCAL SYNC ====================
+    async function loadDataFromDatabase() {
+      const badgeText = document.getElementById('db-status-text');
+      badgeText.textContent = 'Loading...';
+      badgeText.className = 'font-semibold text-amber-400';
+
+      try {
+        const res = await fetch('/api/data');
+        if (!res.ok) throw new Error('API unavailable');
+        const data = await res.json();
+        accounts = Array.isArray(data.accounts) ? data.accounts : [];
+        transactions = Array.isArray(data.transactions) ? data.transactions : [];
+
+        // Cache locally as read backup
+        localStorage.setItem('fundsquad_accounts', JSON.stringify(accounts));
+        localStorage.setItem('fundsquad_transactions', JSON.stringify(transactions));
+
+        badgeText.textContent = 'MongoDB Connected';
+        badgeText.className = 'font-semibold text-emerald-400';
+      } catch (err) {
+        // Fallback to localStorage if backend route isn't reachable yet
+        accounts = JSON.parse(localStorage.getItem('fundsquad_accounts') || '[]');
+        transactions = JSON.parse(localStorage.getItem('fundsquad_transactions') || '[]');
+        badgeText.textContent = 'Local Cache';
+        badgeText.className = 'font-semibold text-amber-400';
+      }
+
+      refreshAllViews();
+    }
+
+    async function persistAccount(accountObj) {
+      accounts.push(accountObj);
+      localStorage.setItem('fundsquad_accounts', JSON.stringify(accounts));
+      try {
+        const res = await fetch('/api/accounts', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(accountObj)
+        });
+        if (!res.ok) throw new Error('Server save failed');
+        await loadDataFromDatabase();
+      } catch (e) {
+        refreshAllViews();
+      }
+    }
+
+    async function persistTransaction(txObj) {
+      transactions.unshift(txObj);
+      localStorage.setItem('fundsquad_transactions', JSON.stringify(transactions));
+      try {
+        const res = await fetch('/api/transactions', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(txObj)
+        });
+        if (!res.ok) throw new Error('Server save failed');
+        await loadDataFromDatabase();
+      } catch (e) {
+        refreshAllViews();
+      }
+    }
+
+    // ==================== CORE CALCULATIONS ====================
+    function getCycleMetrics(selectedCycle) {
+      let totalSharesAllTime = 0;
+      let cycleShares = 0;
+      let cycleLoansDisbursed = 0;
+      let cyclePrincipalRepaid = 0;
+      let cycleInterestEarned = 0;
+      let totalLoansDisbursedAllTime = 0;
+      let totalPrincipalRepaidAllTime = 0;
+      let totalInterestAllTime = 0;
+
+      transactions.forEach(tx => {
+        const amt = Number(tx.amount) || 0;
+        const intr = Number(tx.interest) || 0;
+
+        if (tx.type === 'SHARE') {
+          totalSharesAllTime += amt;
+          if (tx.cycleMonth === selectedCycle) cycleShares += amt;
+        } else if (tx.type === 'LOAN_DISBURSEMENT') {
+          totalLoansDisbursedAllTime += amt;
+          if (tx.cycleMonth === selectedCycle) cycleLoansDisbursed += amt;
+        } else if (tx.type === 'LOAN_REPAYMENT') {
+          totalPrincipalRepaidAllTime += amt;
+          totalInterestAllTime += intr;
+          if (tx.cycleMonth === selectedCycle) {
+            cyclePrincipalRepaid += amt;
+            cycleInterestEarned += intr;
+          }
+        }
+      });
+
+      const activeLoansOut = Math.max(0, totalLoansDisbursedAllTime - totalPrincipalRepaidAllTime);
+      const ledgerBalance = totalSharesAllTime + totalPrincipalRepaidAllTime + totalInterestAllTime - totalLoansDisbursedAllTime;
+      const availableCyclePool = Math.max(0, cycleShares + cyclePrincipalRepaid - cycleLoansDisbursed);
+
+      return {
+        totalSharesAllTime,
+        cycleShares,
+        cycleLoansDisbursed,
+        cyclePrincipalRepaid,
+        cycleInterestEarned,
+        activeLoansOut,
+        ledgerBalance,
+        availableCyclePool
+      };
+    }
+
+    function formatTHB(num) {
+      return `฿${(Number(num) || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    }
+
+    // ==================== UI RENDERING ====================
+    function refreshAllViews() {
+      const selectedCycle = document.getElementById('cycle-filter').value;
+      document.getElementById('cycle-window-label').textContent = formatCycleLabel(selectedCycle);
+
+      const m = getCycleMetrics(selectedCycle);
+
+      // KPIs
+      document.getElementById('kpi-total-shares').textContent = formatTHB(m.totalSharesAllTime);
+      document.getElementById('kpi-cycle-shares').textContent = `Cycle collected: ${formatTHB(m.cycleShares)}`;
+      document.getElementById('kpi-available-pool').textContent = formatTHB(m.availableCyclePool);
+      document.getElementById('kpi-active-loans').textContent = formatTHB(m.activeLoansOut);
+      document.getElementById('kpi-interest-pool').textContent = `Cycle interest earned: ${formatTHB(m.cycleInterestEarned)}`;
+      document.getElementById('kpi-ledger-balance').textContent = formatTHB(m.ledgerBalance);
+
+      // Reconciliation & Dividend
+      document.getElementById('recon-ledger').textContent = formatTHB(m.ledgerBalance);
+      updateReconciliation();
+
+      const acctCount = accounts.length;
+      const perAcctDiv = acctCount > 0 ? m.cycleInterestEarned / acctCount : 0;
+      document.getElementById('div-pool-total').textContent = formatTHB(m.cycleInterestEarned);
+      document.getElementById('div-account-count').textContent = acctCount;
+      document.getElementById('div-per-account').textContent = formatTHB(perAcctDiv);
+
+      // Calculator pool badge
+      document.getElementById('calc-pool-badge').textContent = `Current Cycle Available Pool: ${formatTHB(m.availableCyclePool)}`;
+
+      renderAccountsTable(selectedCycle);
+      renderTransactionsTable();
+      renderNoticeGenerator(selectedCycle);
+      calculateLoanSchedule();
+    }
+
+    function updateReconciliation() {
+      const selectedCycle = document.getElementById('cycle-filter').value;
+      const { ledgerBalance } = getCycleMetrics(selectedCycle);
+      const bankVal = parseFloat(document.getElementById('recon-bank-input').value);
+      const box = document.getElementById('recon-result');
+
+      if (isNaN(bankVal)) {
+        box.textContent = 'Enter actual bank balance to check variance.';
+        box.className = 'p-3 rounded-xl bg-slate-950 border border-slate-800 text-xs text-slate-400';
+        return;
+      }
+
+      const diff = bankVal - ledgerBalance;
+      if (Math.abs(diff) < 0.01) {
+        box.textContent = 'Reconciled: Bank statement matches calculated ledger balance exactly.';
+        box.className = 'p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-xs text-emerald-400 font-semibold';
+      } else {
+        box.textContent = `Discrepancy detected: ${diff > 0 ? '+' : ''}${formatTHB(diff)} difference between bank and ledger.`;
+        box.className = 'p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs text-rose-400 font-semibold';
+      }
+    }
+
+    function renderAccountsTable(selectedCycle) {
+      const tbody = document.getElementById('accounts-table-body');
+      const datalist = document.getElementById('account-suggestions');
+      tbody.innerHTML = '';
+      datalist.innerHTML = '';
+
+      accounts.forEach(acc => {
+        datalist.innerHTML += `<option value="${acc.accountId}">`;
+
+        const totalPaid = transactions
+          .filter(t => t.accountId === acc.accountId && t.type === 'SHARE')
+          .reduce((sum, t) => sum + (Number(t.amount) || 0), 0);
+
+        const cyclePaid = transactions
+          .filter(t => t.accountId === acc.accountId && t.type === 'SHARE' && t.cycleMonth === selectedCycle)
+          .reduce((sum, t) => sum + (Number(t.amount) || 0), 0);
+
+        const isSettled = cyclePaid >= (Number(acc.monthlyShare) || 0) && cyclePaid > 0;
+
+        tbody.innerHTML += `
+          <tr class="hover:bg-slate-800/30 transition">
+            <td class="p-3 font-bold text-white">${acc.accountId}</td>
+            <td class="p-3 text-slate-400">${acc.memberName}</td>
+            <td class="p-3">${formatTHB(acc.monthlyShare)}</td>
+            <td class="p-3 text-emerald-400 font-semibold">${formatTHB(totalPaid)}</td>
+            <td class="p-3">
+              ${isSettled
+                ? `<span class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">Settled (${formatTHB(cyclePaid)})</span>`
+                : `<span class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-amber-500/10 text-amber-400 border border-amber-500/20">Pending (${formatTHB(cyclePaid)})</span>`
+              }
+            </td>
+          </tr>
+        `;
+      });
+    }
+
+    function renderTransactionsTable() {
+      const selectedCycle = document.getElementById('cycle-filter').value;
+      const showAll = document.getElementById('show-all-cycles').checked;
+      const tbody = document.getElementById('tx-table-body');
+      tbody.innerHTML = '';
+
+      const filtered = showAll
+        ? transactions
+        : transactions.filter(t => t.cycleMonth === selectedCycle);
+
+      filtered.forEach(tx => {
+        const typeBadge = tx.type === 'SHARE'
+          ? '<span class="px-2 py-0.5 text-xs rounded-full bg-emerald-500/10 text-emerald-400">Share</span>'
+          : tx.type === 'LOAN_DISBURSEMENT'
+            ? '<span class="px-2 py-0.5 text-xs rounded-full bg-rose-500/10 text-rose-400">Loan Release</span>'
+            : '<span class="px-2 py-0.5 text-xs rounded-full bg-indigo-500/10 text-indigo-400">Repayment</span>';
+
+        const metaNote = tx.type === 'LOAN_DISBURSEMENT' && tx.meta?.firstRepaymentCycle
+          ? `1st Due: ${tx.meta.firstRepaymentCycle} (${tx.meta.term || 1} mo)`
+          : (tx.meta?.guarantor ? `Guarantor: ${tx.meta.guarantor}` : '—');
+
+        tbody.innerHTML += `
+          <tr class="hover:bg-slate-800/30 transition">
+            <td class="p-3 text-slate-300">${tx.date}</td>
+            <td class="p-3 font-semibold text-indigo-400">${tx.cycleMonth}</td>
+            <td class="p-3 font-bold text-white">${tx.accountId}</td>
+            <td class="p-3">${typeBadge}</td>
+            <td class="p-3 font-semibold text-white">${formatTHB(tx.amount)}</td>
+            <td class="p-3 text-amber-400">${formatTHB(tx.interest || 0)}</td>
+            <td class="p-3 text-xs text-slate-400">${metaNote}</td>
+          </tr>
+        `;
+      });
+    }
+
+    function renderNoticeGenerator(selectedCycle) {
+      const windowLabel = formatCycleLabel(selectedCycle);
+      const lines = [
+        `FUNDSQUAD CO-OP — COLLECTION NOTICE`,
+        `Cycle: ${windowLabel}`,
+        `----------------------------------------`
+      ];
+
+      if (accounts.length === 0) {
+        lines.push('(No accounts registered yet)');
+      } else {
+        accounts.forEach(acc => {
+          const cyclePaid = transactions
+            .filter(t => t.accountId === acc.accountId && t.type === 'SHARE' && t.cycleMonth === selectedCycle)
+            .reduce((sum, t) => sum + (Number(t.amount) || 0), 0);
+          const isPaid = cyclePaid >= (Number(acc.monthlyShare) || 0) && cyclePaid > 0;
+          lines.push(`${acc.accountId}: ${formatTHB(acc.monthlyShare)} ${isPaid ? '✅' : ''}`);
+        });
+      }
+
+      lines.push(`----------------------------------------`);
+      lines.push(`Please settle within the 25th – 5th window.`);
+      document.getElementById('notice-output').value = lines.join('\n');
+    }
+
+    // ==================== FORM HANDLERS ====================
+    function syncAutoCyclePreview() {
+      const dateVal = document.getElementById('tx-date').value;
+      const autoCycle = getCoopCycleMonth(dateVal);
+      document.getElementById('tx-cycle-month').value = autoCycle;
+      document.getElementById('auto-cycle-badge').textContent = `Assigned Cycle: ${formatCycleLabel(autoCycle)}`;
+
+      const firstDue = addMonthsToCycle(autoCycle, 1);
+      document.getElementById('tx-first-due-hint').textContent =
+        document.getElementById('tx-type').value === 'LOAN_DISBURSEMENT'
+          ? `First repayment installment will fall due in ${formatCycleLabel(firstDue)}.`
+          : '';
+    }
+
+    function toggleTxFields() {
+      const type = document.getElementById('tx-type').value;
+      document.getElementById('tx-interest-wrapper').classList.toggle('hidden', type !== 'LOAN_REPAYMENT');
+      document.getElementById('tx-loan-meta-wrapper').classList.toggle('hidden', type !== 'LOAN_DISBURSEMENT');
+      syncAutoCyclePreview();
+    }
+
+    async function handleTransactionSubmit(e) {
+      e.preventDefault();
+      if (isSabbathNow()) {
+        showToast('Sabbath observance active (Fri 18:00 – Sat 18:00). Transaction blocked.', 'error');
+        return;
+      }
+
+      const date = document.getElementById('tx-date').value;
+      const cycleMonth = document.getElementById('tx-cycle-month').value || getCoopCycleMonth(date);
+      const type = document.getElementById('tx-type').value;
+      const accountId = document.getElementById('tx-account-id').value.trim();
+      const amount = parseFloat(document.getElementById('tx-amount').value) || 0;
+      const interest = type === 'LOAN_REPAYMENT' ? (parseFloat(document.getElementById('tx-interest').value) || 0) : 0;
+
+      if (type === 'LOAN_DISBURSEMENT') {
+        const { availableCyclePool } = getCycleMetrics(cycleMonth);
+        if (amount > availableCyclePool) {
+          showToast(`Insufficient cycle pool (${formatTHB(availableCyclePool)} available).`, 'error');
+          return;
+        }
+      }
+
+      const txObj = {
+        id: `TX-${Date.now()}`,
+        date,
+        cycleMonth,
+        type,
+        accountId,
+        amount,
+        interest,
+        meta: type === 'LOAN_DISBURSEMENT' ? {
+          borrowerCategory: document.getElementById('tx-borrower-cat').value,
+          term: parseInt(document.getElementById('tx-loan-term').value) || 1,
+          guarantor: document.getElementById('tx-guarantor').value.trim(),
+          firstRepaymentCycle: addMonthsToCycle(cycleMonth, 1)
+        } : {}
+      };
+
+      await persistTransaction(txObj);
+      document.getElementById('tx-amount').value = '';
+      document.getElementById('tx-interest').value = '0';
+      showToast(`Saved ${type} under cycle ${cycleMonth}`);
+    }
+
+    async function handleAddAccount(e) {
+      e.preventDefault();
+      const baseName = document.getElementById('new-member-name').value.trim();
+      const monthlyShare = parseFloat(document.getElementById('new-member-share').value) || 2000;
+
+      const existingCount = accounts.filter(a => a.memberName.toLowerCase() === baseName.toLowerCase()).length;
+      if (existingCount >= 5) {
+        showToast(`${baseName} already has the maximum 5 accounts.`, 'error');
+        return;
+      }
+
+      const accountId = `${baseName}-${existingCount + 1}`;
+      await persistAccount({ accountId, memberName: baseName, monthlyShare });
+      document.getElementById('new-member-name').value = '';
+      showToast(`Registered ${accountId}`);
+    }
+
+    // ==================== LOAN CALCULATOR ====================
+    function calculateLoanSchedule() {
+      const rate = parseFloat(document.getElementById('calc-rate').value);
+      const principal = parseFloat(document.getElementById('calc-principal').value) || 0;
+      const term = Math.min(8, Math.max(1, parseInt(document.getElementById('calc-term').value) || 1));
+      const selectedCycle = document.getElementById('cycle-filter').value;
+      const { availableCyclePool } = getCycleMetrics(selectedCycle);
+
+      const warningEl = document.getElementById('calc-pool-warning');
+      if (principal > availableCyclePool) {
+        warningEl.textContent = `Note: Requested principal (${formatTHB(principal)}) exceeds current cycle available pool (${formatTHB(availableCyclePool)}).`;
+        warningEl.classList.remove('hidden');
+      } else {
+        warningEl.classList.add('hidden');
+      }
+
+      const tbody = document.getElementById('calc-schedule-body');
+      tbody.innerHTML = '';
+
+      let balance = principal;
+      const monthlyPrincipal = principal / term;
+      let totalInterest = 0;
+      let firstDueAmt = 0;
+
+      document.getElementById('calc-first-cycle-label').textContent =
+        `First Installment Due: ${addMonthsToCycle(selectedCycle, 1)}`;
+
+      for (let i = 1; i <= term; i++) {
+        const interest = balance * rate;
+        const totalDue = monthlyPrincipal + interest;
+        const ending = Math.max(0, balance - monthlyPrincipal);
+        const dueCycle = addMonthsToCycle(selectedCycle, i);
+
+        if (i === 1) firstDueAmt = totalDue;
+        totalInterest += interest;
+
+        tbody.innerHTML += `
+          <tr class="hover:bg-slate-800/30 transition">
+            <td class="p-3 font-semibold text-slate-400">Month ${i}</td>
+            <td class="p-3 text-indigo-300 font-medium">${dueCycle}</td>
+            <td class="p-3 text-white">${formatTHB(balance)}</td>
+            <td class="p-3">${formatTHB(monthlyPrincipal)}</td>
+            <td class="p-3 text-amber-400">${formatTHB(interest)}</td>
+            <td class="p-3 font-bold text-indigo-400">${formatTHB(totalDue)}</td>
+            <td class="p-3 text-slate-400">${formatTHB(ending)}</td>
+          </tr>
+        `;
+        balance = ending;
+      }
+
+      document.getElementById('calc-m1').textContent = formatTHB(firstDueAmt);
+      document.getElementById('calc-interest').textContent = formatTHB(totalInterest);
+      document.getElementById('calc-total').textContent = formatTHB(principal + totalInterest);
+    }
+
+    // ==================== NAVIGATION & HELPERS ====================
+    function switchTab(tabName) {
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+      document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.className = 'nav-btn text-left px-3 py-2.5 rounded-xl text-sm font-semibold text-slate-400 hover:bg-slate-800 hover:text-white transition';
+      });
+      document.getElementById(`nav-${tabName}`).className =
+        'nav-btn text-left px-3 py-2.5 rounded-xl text-sm font-semibold bg-indigo-600 text-white transition';
+    }
+
+    function onCycleFilterChange() {
+      refreshAllViews();
+    }
+
+    function copyNoticeText() {
+      const textarea = document.getElementById('notice-output');
+      textarea.select();
+      navigator.clipboard.writeText(textarea.value);
+      showToast('Collection notice copied to clipboard!');
+    }
+
+    function showToast(msg, type = 'success') {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.className = `fixed bottom-5 right-5 z-50 px-4 py-3 rounded-xl text-sm font-semibold shadow-2xl border transition-all ${
+        type === 'error'
+          ? 'bg-rose-950 text-rose-200 border-rose-500/40'
+          : 'bg-slate-900 text-emerald-300 border-emerald-500/40'
+      }`;
+      el.classList.remove('hidden');
+      setTimeout(() => el.classList.add('hidden'), 3500);
+    }
+
+    // ==================== INITIALIZATION ====================
+    document.addEventListener('DOMContentLoaded', () => {
+      const now = new Date();
+      const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+      const activeCycle = getCoopCycleMonth(todayStr);
+
+      document.getElementById('cycle-filter').value = activeCycle;
+      document.getElementById('tx-date').value = todayStr;
+      syncAutoCyclePreview();
+
+      if (isSabbathNow()) {
+        document.getElementById('sabbath-banner').classList.remove('hidden');
+      }
+
+      loadDataFromDatabase();
+    });
+  </script>
+</body>
+</html>
