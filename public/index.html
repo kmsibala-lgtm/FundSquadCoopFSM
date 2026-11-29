@@ -41,6 +41,7 @@
         <input type="month" id="cycle-filter" onchange="onCycleFilterChange()"
           class="w-full bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-500" />
         <p id="cycle-window-label" class="text-[11px] text-indigo-400 font-medium"></p>
+        <p id="cycle-start-display" class="text-[11px] text-slate-400"></p>
       </div>
 
       <!-- Nav Links -->
@@ -88,11 +89,16 @@
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <div>
           <h2 class="text-xl font-bold text-white">Co-Op Overview</h2>
-          <p class="text-xs text-slate-400">Real-time equity, available loan pool, and bank reconciliation</p>
+          <p class="text-xs text-slate-400">Real-time equity, available loan pool, cycle controls, and bank reconciliation</p>
         </div>
-        <button onclick="loadDataFromDatabase()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold px-4 py-2 rounded-xl border border-slate-700 transition self-start">
-          Refresh from Database
-        </button>
+        <div class="flex flex-wrap gap-2">
+          <button onclick="exportBackupJson()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold px-3.5 py-2 rounded-xl border border-slate-700 transition">
+            Export Backup
+          </button>
+          <button onclick="loadDataFromDatabase()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold px-3.5 py-2 rounded-xl border border-slate-700 transition">
+            Refresh from Database
+          </button>
+        </div>
       </div>
 
       <!-- KPI Cards -->
@@ -119,6 +125,37 @@
           <p class="text-xs text-slate-400 font-medium uppercase tracking-wider">Ledger Cash Balance</p>
           <h3 id="kpi-ledger-balance" class="text-2xl font-bold text-white">฿0.00</h3>
           <p class="text-xs text-slate-400">Cumulative inflows minus outflows</p>
+        </div>
+      </div>
+
+      <!-- Cycle Start & End-of-Cycle Reset Controls -->
+      <div class="bg-slate-900/60 p-6 rounded-2xl border border-slate-800 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h3 class="font-bold text-base text-white">Cycle Start &amp; End-of-Cycle Reset</h3>
+            <p class="text-xs text-slate-400">Set your cycle start date (defaults to the 25th of the selected cycle month) or reset data when a cycle closes.</p>
+          </div>
+          <span id="current-cycle-start-badge" class="px-3 py-1 text-xs font-semibold rounded-full bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 self-start">
+            Cycle Start: —
+          </span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+          <div>
+            <label for="cycle-start-date" class="block text-xs text-slate-400 font-medium mb-1">Cycle Start Date</label>
+            <input type="date" id="cycle-start-date" onchange="handleCycleStartDateChange()"
+              class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500" />
+          </div>
+
+          <button type="button" onclick="startNextCycle()"
+            class="bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-xs px-4 py-2.5 rounded-xl transition">
+            Start Next Cycle (Advance Month)
+          </button>
+
+          <button type="button" onclick="resetSelectedCycleTransactions()"
+            class="bg-rose-950/70 hover:bg-rose-900/80 text-rose-200 border border-rose-500/40 font-semibold text-xs px-4 py-2.5 rounded-xl transition">
+            Reset Selected Cycle Transactions
+          </button>
         </div>
       </div>
 
@@ -294,7 +331,7 @@
           </div>
           <div>
             <label for="new-member-share" class="block text-xs text-slate-400 font-medium mb-1">Monthly Share Commitment (THB)</label>
-            <input type="number" id="new-member-share" required min="500" step="500" value="2000"
+            <input type="number" id="new-member-share" required min="0" step="500" value="2000"
               class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500" />
           </div>
           <button type="submit"
@@ -305,8 +342,9 @@
       </div>
 
       <div class="bg-slate-900/60 rounded-2xl border border-slate-800 overflow-hidden">
-        <div class="p-4 border-b border-slate-800">
+        <div class="p-4 border-b border-slate-800 flex flex-wrap justify-between items-center gap-2">
           <h3 class="font-bold text-base text-white">Registered Accounts Directory</h3>
+          <span id="accounts-cycle-hint" class="text-xs text-indigo-400 font-medium"></span>
         </div>
         <div class="overflow-x-auto">
           <table class="w-full text-left text-sm text-slate-300">
@@ -316,7 +354,8 @@
                 <th class="p-3">Member Name</th>
                 <th class="p-3">Target Share / Mo</th>
                 <th class="p-3">Total Shares Paid</th>
-                <th class="p-3">Active Cycle Status</th>
+                <th class="p-3">Selected Cycle Status</th>
+                <th class="p-3">Action</th>
               </tr>
             </thead>
             <tbody id="accounts-table-body" class="divide-y divide-slate-800/50"></tbody>
@@ -426,6 +465,7 @@
     let accounts = [];      // [{ accountId, memberName, monthlyShare }]
     let transactions = [];  // [{ id, date, cycleMonth, type, accId, accountId, memberName, amount, interest, meta }]
     let manualCycleOverride = false;
+    let customCycleStartDate = ''; // YYYY-MM-DD optional override
 
     // ==================== SECURITY & FORMATTING HELPERS ====================
     function escapeHtml(value) {
@@ -484,6 +524,11 @@
       return `${year}-${String(month).padStart(2, '0')}`;
     }
 
+    function getDefaultCycleStartDate(cycleStr) {
+      if (!cycleStr || !/^\d{4}-\d{2}$/.test(String(cycleStr))) return '';
+      return `${cycleStr}-25`;
+    }
+
     function formatCycleLabel(cycleStr) {
       if (!cycleStr || !/^\d{4}-\d{2}$/.test(String(cycleStr))) {
         return 'Select Cycle';
@@ -497,7 +542,7 @@
 
     function getTxCategory(rawType) {
       const val = String(rawType || '').trim().toLowerCase();
-      if (val.includes('share') || val === 'contribution') return 'SHARE';
+      if (val.includes('share') || val === 'contribution' || val === 'deposit') return 'SHARE';
       if (val.includes('repayment')) return 'LOAN_REPAYMENT';
       if (val.includes('loan') || val.includes('disbursement')) return 'LOAN_DISBURSEMENT';
       return val.toUpperCase();
@@ -524,19 +569,13 @@
     function matchesAccount(tx, acc) {
       const txAcc = String(tx.accId || tx.accountId || '').trim().toLowerCase();
       const accId = String(acc.accountId || '').trim().toLowerCase();
-      if (txAcc && accId && (txAcc === accId || txAcc.startsWith(accId + ' ') || accId.startsWith(txAcc + '-'))) {
-        return true;
-      }
-
       const txName = String(tx.memberName || '').trim().toLowerCase();
       const accName = String(acc.memberName || '').trim().toLowerCase();
-      if (txName && accName && txName === accName) {
-        return true;
-      }
 
-      if (txName && accId && accId.startsWith(txName + '-')) {
-        return true;
-      }
+      if (txAcc && accId && txAcc === accId) return true;
+      if (txName && accId && txName === accId) return true;
+      if (txAcc && accName && txAcc === accName) return true;
+      if (txName && accName && txName === accName) return true;
 
       return false;
     }
@@ -549,6 +588,31 @@
     }
 
     // ==================== PERSISTENT API + LOCAL SYNC ====================
+    async function syncStateToServer() {
+      localStorage.setItem('fundsquad_accounts', JSON.stringify(accounts));
+      localStorage.setItem('fundsquad_transactions', JSON.stringify(transactions));
+
+      const accountsMap = {};
+      accounts.forEach(acc => {
+        if (acc && acc.accountId) {
+          accountsMap[acc.accountId] = acc;
+        }
+      });
+
+      try {
+        await fetch('/api/state', {
+          method: 'PUT',
+          headers: getApiHeaders(true),
+          body: JSON.stringify({
+            accounts: accountsMap,
+            transactions
+          })
+        });
+      } catch (e) {
+        // Keep local cache intact if offline
+      }
+    }
+
     async function loadDataFromDatabase() {
       const badgeText = document.getElementById('db-status-text');
       badgeText.textContent = 'Loading...';
@@ -645,6 +709,87 @@
       }
     }
 
+    // ==================== CYCLE START & RESET ACTIONS ====================
+    function handleCycleStartDateChange() {
+      const val = document.getElementById('cycle-start-date').value;
+      customCycleStartDate = val || '';
+      if (val && /^\d{4}-\d{2}-\d{2}$/.test(val)) {
+        const mappedCycle = getCoopCycleMonth(val);
+        document.getElementById('cycle-filter').value = mappedCycle;
+      }
+      refreshAllViews();
+      showToast('Cycle start date updated.');
+    }
+
+    async function startNextCycle() {
+      const currentCycle = document.getElementById('cycle-filter').value || getCoopCycleMonth();
+      const nextCycle = addMonthsToCycle(currentCycle, 1);
+      const nextStart = getDefaultCycleStartDate(nextCycle);
+
+      document.getElementById('cycle-filter').value = nextCycle;
+      customCycleStartDate = nextStart;
+      document.getElementById('cycle-start-date').value = nextStart;
+
+      refreshAllViews();
+      showToast(`Started cycle ${nextCycle} (starts ${nextStart}).`);
+    }
+
+    async function resetSelectedCycleTransactions() {
+      const selectedCycle = document.getElementById('cycle-filter').value;
+      if (!selectedCycle) return;
+
+      const countInCycle = transactions.filter(t => getTxCycle(t) === selectedCycle).length;
+      if (countInCycle === 0) {
+        showToast(`No transactions found in cycle ${selectedCycle} to reset.`, 'error');
+        return;
+      }
+
+      const confirmed = window.confirm(
+        `Export a backup first and remove ${countInCycle} transaction(s) in cycle ${selectedCycle}? Member accounts will be kept.`
+      );
+      if (!confirmed) return;
+
+      exportBackupJson();
+      transactions = transactions.filter(t => getTxCycle(t) !== selectedCycle);
+      await syncStateToServer();
+      refreshAllViews();
+      showToast(`Reset ${countInCycle} transaction(s) for cycle ${selectedCycle}.`);
+    }
+
+    function exportBackupJson() {
+      const payload = {
+        exportedAt: new Date().toISOString(),
+        selectedCycle: document.getElementById('cycle-filter').value,
+        cycleStartDate: document.getElementById('cycle-start-date').value,
+        accounts,
+        transactions
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `fundsquad-backup-${payload.selectedCycle || 'all'}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Backup JSON downloaded.');
+    }
+
+    async function editAccountShare(accountId) {
+      const acc = accounts.find(a => a.accountId === accountId);
+      if (!acc) return;
+      const input = window.prompt(`Monthly share target (THB) for ${acc.accountId}:`, String(acc.monthlyShare || 2000));
+      if (input === null) return;
+      const parsed = Number(input);
+      if (isNaN(parsed) || parsed < 0) {
+        showToast('Please enter a valid non-negative number.', 'error');
+        return;
+      }
+      acc.monthlyShare = parsed;
+      await syncStateToServer();
+      refreshAllViews();
+      showToast(`Updated monthly share for ${acc.accountId} to ${formatTHB(parsed)}.`);
+    }
+
     // ==================== CORE CALCULATIONS ====================
     function getCycleMetrics(selectedCycle) {
       let totalSharesAllTime = 0;
@@ -709,7 +854,15 @@
     // ==================== UI RENDERING ====================
     function refreshAllViews() {
       const selectedCycle = document.getElementById('cycle-filter').value;
+      const effectiveStart = customCycleStartDate && getCoopCycleMonth(customCycleStartDate) === selectedCycle
+        ? customCycleStartDate
+        : getDefaultCycleStartDate(selectedCycle);
+
+      document.getElementById('cycle-start-date').value = effectiveStart;
       document.getElementById('cycle-window-label').textContent = formatCycleLabel(selectedCycle);
+      document.getElementById('cycle-start-display').textContent = effectiveStart ? `Cycle Start: ${effectiveStart}` : '';
+      document.getElementById('current-cycle-start-badge').textContent = `Cycle Start: ${effectiveStart || '—'}`;
+      document.getElementById('accounts-cycle-hint').textContent = `Cycle Status: ${selectedCycle}`;
 
       const m = getCycleMetrics(selectedCycle);
 
@@ -768,7 +921,7 @@
       accounts.forEach(acc => {
         const safeAccountId = escapeHtml(acc.accountId);
         const safeMemberName = escapeHtml(acc.memberName);
-        datalist.innerHTML += `<option value="${escapeHtml(acc.memberName || acc.accountId)}">`;
+        datalist.innerHTML += `<option value="${escapeHtml(acc.accountId)}"><option value="${escapeHtml(acc.memberName)}">`;
 
         const totalPaid = transactions
           .filter(t => getTxCategory(t.type) === 'SHARE' && matchesAccount(t, acc))
@@ -792,6 +945,12 @@
                 ? `<span class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">Settled (${formatTHB(cyclePaid)})</span>`
                 : `<span class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-amber-500/10 text-amber-400 border border-amber-500/20">Pending (${formatTHB(cyclePaid)})</span>`
               }
+            </td>
+            <td class="p-3">
+              <button type="button" onclick="editAccountShare('${escapeHtml(acc.accountId)}')"
+                class="text-xs font-semibold text-indigo-400 hover:text-indigo-300 underline">
+                Edit Share
+              </button>
             </td>
           </tr>
         `;
@@ -963,7 +1122,7 @@
     async function handleAddAccount(e) {
       e.preventDefault();
       const baseName = document.getElementById('new-member-name').value.trim();
-      const monthlyShare = parseFloat(document.getElementById('new-member-share').value) || 2000;
+      const monthlyShare = parseFloat(document.getElementById('new-member-share').value) || 0;
 
       const existingCount = accounts.filter(a => String(a.memberName || '').toLowerCase() === baseName.toLowerCase()).length;
       if (existingCount >= 5) {
