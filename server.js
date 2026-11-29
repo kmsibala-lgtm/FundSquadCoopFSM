@@ -132,6 +132,83 @@ app.get('/api/state/version', wrap(async (req, res) => {
 // Save everything (with a version check so devices can't silently overwrite each other)
 app.put('/api/state', wrap(async (req, res) => {
   const { accounts, transactions, baseVersion } = req.body || {};
+  // Load data in the format expected by /api/data
+app.get('/api/data', wrap(async (req, res) => {
+  const doc = await CoOpState.findOne({ key: 'main' }).lean();
+  if (!doc) {
+    return res.json({ accounts: [], transactions: [], version: 0 });
+  }
+  const accountsObj = fromEntries(doc.accounts);
+  const accountsList = Object.entries(accountsObj).map(([accountId, v]) => ({
+    accountId: v?.accountId || accountId,
+    memberName: v?.memberName || accountId,
+    monthlyShare: Number(v?.monthlyShare) || 0,
+    ...(typeof v === 'object' && v !== null ? v : {})
+  }));
+  res.json({
+    accounts: accountsList,
+    transactions: doc.transactions || [],
+    version: doc.version || 0
+  });
+}));
+
+// Save a new member account into CoOpState
+app.post('/api/accounts', wrap(async (req, res) => {
+  const { accountId, memberName, monthlyShare } = req.body || {};
+  if (!accountId || !memberName) {
+    return res.status(400).json({ error: 'accountId and memberName are required' });
+  }
+
+  let doc = await CoOpState.findOne({ key: 'main' });
+  if (!doc) {
+    doc = await CoOpState.create({
+      key: 'main',
+      accounts: [{ k: accountId, v: { accountId, memberName, monthlyShare: Number(monthlyShare) || 0 } }],
+      transactions: [],
+      version: 1
+    });
+    return res.status(201).json({ ok: true, version: doc.version });
+  }
+
+  const accountsMap = fromEntries(doc.accounts);
+  accountsMap[accountId] = {
+    ...(accountsMap[accountId] || {}),
+    accountId,
+    memberName,
+    monthlyShare: Number(monthlyShare) || 0
+  };
+
+  doc.accounts = toEntries(accountsMap);
+  doc.version = (Number(doc.version) || 0) + 1;
+  await doc.save();
+
+  res.status(201).json({ ok: true, version: doc.version });
+}));
+
+// Save a new transaction into CoOpState
+app.post('/api/transactions', wrap(async (req, res) => {
+  const tx = req.body || {};
+  if (!tx.type || tx.amount === undefined) {
+    return res.status(400).json({ error: 'type and amount are required' });
+  }
+
+  let doc = await CoOpState.findOne({ key: 'main' });
+  if (!doc) {
+    doc = await CoOpState.create({
+      key: 'main',
+      accounts: [],
+      transactions: [tx],
+      version: 1
+    });
+    return res.status(201).json({ ok: true, version: doc.version });
+  }
+
+  doc.transactions.unshift(tx);
+  doc.version = (Number(doc.version) || 0) + 1;
+  await doc.save();
+
+  res.status(201).json({ ok: true, version: doc.version });
+}));
 
   if (!accounts || typeof accounts !== 'object' || Array.isArray(accounts) ||
       !Array.isArray(transactions)) {
