@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>FundSquad Co-Op — Financial Management System</title> 
+  <title>FundSquad Co-Op — Financial Management System</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%234f46e5'/%3E%3Ctext x='16' y='22' text-anchor='middle' fill='white' font-family='sans-serif' font-weight='bold' font-size='15'%3EFS%3C/text%3E%3C/svg%3E" />
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -133,7 +133,7 @@
               <p id="recon-ledger" class="text-lg font-bold text-white mt-1">฿0.00</p>
             </div>
             <div>
-              <label class="block text-xs text-slate-400 font-medium mb-1">Actual Bank Balance (THB)</label>
+              <label for="recon-bank-input" class="block text-xs text-slate-400 font-medium mb-1">Actual Bank Balance (THB)</label>
               <input type="number" id="recon-bank-input" step="0.01" placeholder="0.00" oninput="updateReconciliation()"
                 class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500" />
             </div>
@@ -180,19 +180,19 @@
 
         <form id="tx-form" onsubmit="handleTransactionSubmit(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           <div>
-            <label class="block text-xs text-slate-400 font-medium mb-1">Transaction Date</label>
-            <input type="date" id="tx-date" required onchange="syncAutoCyclePreview()"
+            <label for="tx-date" class="block text-xs text-slate-400 font-medium mb-1">Transaction Date</label>
+            <input type="date" id="tx-date" required onchange="syncAutoCyclePreview(true)"
               class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500" />
           </div>
 
           <div>
-            <label class="block text-xs text-slate-400 font-medium mb-1">Assigned Cycle Month (Auto)</label>
-            <input type="month" id="tx-cycle-month" required
+            <label for="tx-cycle-month" class="block text-xs text-slate-400 font-medium mb-1">Assigned Cycle Month</label>
+            <input type="month" id="tx-cycle-month" required onchange="handleManualCycleChange()"
               class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-indigo-300 font-semibold focus:outline-none focus:border-indigo-500" />
           </div>
 
           <div>
-            <label class="block text-xs text-slate-400 font-medium mb-1">Transaction Type</label>
+            <label for="tx-type" class="block text-xs text-slate-400 font-medium mb-1">Transaction Type</label>
             <select id="tx-type" onchange="toggleTxFields()"
               class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500">
               <option value="Share Contribution">Share Contribution (+Inflow)</option>
@@ -202,39 +202,39 @@
           </div>
 
           <div>
-            <label class="block text-xs text-slate-400 font-medium mb-1">Member Name or Account ID</label>
+            <label for="tx-account-id" class="block text-xs text-slate-400 font-medium mb-1">Member Name or Account ID</label>
             <input type="text" id="tx-account-id" list="account-suggestions" required placeholder="e.g., Sheila Mae Flores or Krystal-1"
               class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500" />
             <datalist id="account-suggestions"></datalist>
           </div>
 
           <div>
-            <label id="tx-amount-label" class="block text-xs text-slate-400 font-medium mb-1">Principal / Share Amount (THB)</label>
+            <label id="tx-amount-label" for="tx-amount" class="block text-xs text-slate-400 font-medium mb-1">Principal / Share Amount (THB)</label>
             <input type="number" id="tx-amount" required min="1" step="0.01" placeholder="2000"
               class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500" />
           </div>
 
           <div id="tx-interest-wrapper" class="hidden">
-            <label class="block text-xs text-slate-400 font-medium mb-1">Interest Portion (THB)</label>
+            <label for="tx-interest" class="block text-xs text-slate-400 font-medium mb-1">Interest Portion (THB)</label>
             <input type="number" id="tx-interest" min="0" step="0.01" value="0"
               class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-amber-300 focus:outline-none focus:border-indigo-500" />
           </div>
 
           <div id="tx-loan-meta-wrapper" class="hidden sm:col-span-2 lg:col-span-3 grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2 border-t border-slate-800">
             <div>
-              <label class="block text-xs text-slate-400 font-medium mb-1">Borrower Category</label>
+              <label for="tx-borrower-cat" class="block text-xs text-slate-400 font-medium mb-1">Borrower Category</label>
               <select id="tx-borrower-cat" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white">
                 <option value="MEMBER">Member (3% / mo)</option>
                 <option value="NON_MEMBER">Non-Member (5% / mo, Guarantor Req.)</option>
               </select>
             </div>
             <div>
-              <label class="block text-xs text-slate-400 font-medium mb-1">Term (1–8 Months)</label>
+              <label for="tx-loan-term" class="block text-xs text-slate-400 font-medium mb-1">Term (1–8 Months)</label>
               <input type="number" id="tx-loan-term" min="1" max="8" value="4"
                 class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white" />
             </div>
             <div>
-              <label class="block text-xs text-slate-400 font-medium mb-1">Guarantor Account ID (if Non-Member)</label>
+              <label for="tx-guarantor" class="block text-xs text-slate-400 font-medium mb-1">Guarantor Account ID (if Non-Member)</label>
               <input type="text" id="tx-guarantor" placeholder="Optional for members"
                 class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white" />
             </div>
@@ -288,12 +288,12 @@
         <p class="text-xs text-slate-400">Generates sequential Account IDs (e.g., <span class="text-white font-semibold">Sheila Mae Flores-1</span>) up to a maximum of 5 accounts per member.</p>
         <form onsubmit="handleAddAccount(event)" class="grid grid-cols-1 sm:grid-cols-3 gap-4 items-end">
           <div>
-            <label class="block text-xs text-slate-400 font-medium mb-1">Member Name</label>
+            <label for="new-member-name" class="block text-xs text-slate-400 font-medium mb-1">Member Name</label>
             <input type="text" id="new-member-name" required placeholder="e.g., Sheila Mae Flores"
               class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500" />
           </div>
           <div>
-            <label class="block text-xs text-slate-400 font-medium mb-1">Monthly Share Commitment (THB)</label>
+            <label for="new-member-share" class="block text-xs text-slate-400 font-medium mb-1">Monthly Share Commitment (THB)</label>
             <input type="number" id="new-member-share" required min="500" step="500" value="2000"
               class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500" />
           </div>
@@ -340,7 +340,7 @@
 
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div>
-            <label class="block text-xs text-slate-400 font-medium mb-1">Borrower Type</label>
+            <label for="calc-rate" class="block text-xs text-slate-400 font-medium mb-1">Borrower Type</label>
             <select id="calc-rate" onchange="calculateLoanSchedule()"
               class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500">
               <option value="0.03">Member Loan (3% / mo)</option>
@@ -348,12 +348,12 @@
             </select>
           </div>
           <div>
-            <label class="block text-xs text-slate-400 font-medium mb-1">Loan Principal (THB)</label>
+            <label for="calc-principal" class="block text-xs text-slate-400 font-medium mb-1">Loan Principal (THB)</label>
             <input type="number" id="calc-principal" value="10000" min="500" step="500" oninput="calculateLoanSchedule()"
               class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500" />
           </div>
           <div>
-            <label class="block text-xs text-slate-400 font-medium mb-1">Term (1–8 Months)</label>
+            <label for="calc-term" class="block text-xs text-slate-400 font-medium mb-1">Term (1–8 Months)</label>
             <input type="number" id="calc-term" value="4" min="1" max="8" oninput="calculateLoanSchedule()"
               class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500" />
           </div>
@@ -425,14 +425,27 @@
     // ==================== GLOBAL STATE ====================
     let accounts = [];      // [{ accountId, memberName, monthlyShare }]
     let transactions = [];  // [{ id, date, cycleMonth, type, accId, accountId, memberName, amount, interest, meta }]
+    let manualCycleOverride = false;
+
+    // ==================== SECURITY & FORMATTING HELPERS ====================
+    function escapeHtml(value) {
+      return String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function getApiHeaders(includeJson = false) {
+      const headers = {};
+      if (includeJson) headers['Content-Type'] = 'application/json';
+      const passcode = sessionStorage.getItem('fundsquad_passcode') || '';
+      if (passcode) headers['x-passcode'] = passcode;
+      return headers;
+    }
 
     // ==================== CO-OP CYCLE & SCHEMA HELPERS ====================
-    /**
-     * Maps a YYYY-MM-DD date string to its Co-Op Cycle Month (YYYY-MM).
-     * Rule:
-     * - Day >= 25 starts THAT calendar month's cycle (e.g., Oct 25 -> 2026-10, Nov 28 -> 2026-11).
-     * - Day < 25 (such as Nov 1-5) belongs to the PREVIOUS calendar month's cycle (e.g., Nov 2 -> 2026-10).
-     */
     function getCoopCycleMonth(dateStr) {
       if (!dateStr || !/^\d{4}-\d{2}-\d{2}$/.test(String(dateStr).slice(0, 10))) {
         const now = new Date();
@@ -454,6 +467,10 @@
     }
 
     function addMonthsToCycle(cycleStr, offset) {
+      if (!cycleStr || !/^\d{4}-\d{2}$/.test(String(cycleStr))) {
+        const now = new Date();
+        cycleStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+      }
       let [year, month] = cycleStr.split('-').map(Number);
       month += offset;
       while (month > 12) {
@@ -468,9 +485,12 @@
     }
 
     function formatCycleLabel(cycleStr) {
+      if (!cycleStr || !/^\d{4}-\d{2}$/.test(String(cycleStr))) {
+        return 'Select Cycle';
+      }
       const [y, m] = cycleStr.split('-').map(Number);
       const nextCycle = addMonthsToCycle(cycleStr, 1);
-      const [ny, nm] = nextCycle.split('-').map(Number);
+      const [, nm] = nextCycle.split('-').map(Number);
       const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
       return `${monthNames[m - 1]} ${y} (${monthNames[m - 1]} 25 – ${monthNames[nm - 1]} 5)`;
     }
@@ -514,7 +534,6 @@
         return true;
       }
 
-      // Also match if accId is formatted like "Member Name-1"
       if (txName && accId && accId.startsWith(txName + '-')) {
         return true;
       }
@@ -536,33 +555,25 @@
       badgeText.className = 'font-semibold text-amber-400';
 
       try {
-        const res = await fetch('/api/data');
-        if (!res.ok) throw new Error('API unavailable');
-        const data = await res.json();
-        accounts = Array.isArray(data.accounts) ? data.accounts : [];
-        transactions = Array.isArray(data.transactions) ? data.transactions : [];
-
-        // Auto-seed member accounts from transactions if accounts list is empty
-        if (accounts.length === 0 && transactions.length > 0) {
-          const seenNames = new Map();
-          transactions.forEach(tx => {
-            const name = String(tx.memberName || tx.accId || tx.accountId || '').trim();
-            if (!name) return;
-            const key = name.toLowerCase();
-            if (!seenNames.has(key)) {
-              const idx = seenNames.size + 1;
-              seenNames.set(key, {
-                accountId: `${name}-${idx}`,
-                memberName: name,
-                monthlyShare: getTxCategory(tx.type) === 'SHARE' ? getTxAmount(tx) : 2000
-              });
-            }
-          });
-          accounts = Array.from(seenNames.values());
+        const res = await fetch('/api/data', { headers: getApiHeaders(false) });
+        if (res.status === 401) {
+          const entered = window.prompt('Enter API Passcode (APP_PASSCODE):');
+          if (entered) {
+            sessionStorage.setItem('fundsquad_passcode', entered.trim());
+            const retry = await fetch('/api/data', { headers: getApiHeaders(false) });
+            if (!retry.ok) throw new Error('Passcode rejected or API unavailable');
+            const retryData = await retry.json();
+            applyLoadedPayload(retryData);
+            badgeText.textContent = 'MongoDB Connected';
+            badgeText.className = 'font-semibold text-emerald-400';
+            refreshAllViews();
+            return;
+          }
         }
 
-        localStorage.setItem('fundsquad_accounts', JSON.stringify(accounts));
-        localStorage.setItem('fundsquad_transactions', JSON.stringify(transactions));
+        if (!res.ok) throw new Error(`API status ${res.status}`);
+        const data = await res.json();
+        applyLoadedPayload(data);
 
         badgeText.textContent = 'MongoDB Connected';
         badgeText.className = 'font-semibold text-emerald-400';
@@ -576,13 +587,39 @@
       refreshAllViews();
     }
 
+    function applyLoadedPayload(data) {
+      accounts = Array.isArray(data.accounts) ? data.accounts : [];
+      transactions = Array.isArray(data.transactions) ? data.transactions : [];
+
+      if (accounts.length === 0 && transactions.length > 0) {
+        const seenNames = new Map();
+        transactions.forEach(tx => {
+          const name = String(tx.memberName || tx.accId || tx.accountId || '').trim();
+          if (!name) return;
+          const key = name.toLowerCase();
+          if (!seenNames.has(key)) {
+            const idx = seenNames.size + 1;
+            seenNames.set(key, {
+              accountId: `${name}-${idx}`,
+              memberName: name,
+              monthlyShare: getTxCategory(tx.type) === 'SHARE' ? getTxAmount(tx) : 2000
+            });
+          }
+        });
+        accounts = Array.from(seenNames.values());
+      }
+
+      localStorage.setItem('fundsquad_accounts', JSON.stringify(accounts));
+      localStorage.setItem('fundsquad_transactions', JSON.stringify(transactions));
+    }
+
     async function persistAccount(accountObj) {
       accounts.push(accountObj);
       localStorage.setItem('fundsquad_accounts', JSON.stringify(accounts));
       try {
         const res = await fetch('/api/accounts', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: getApiHeaders(true),
           body: JSON.stringify(accountObj)
         });
         if (!res.ok) throw new Error('Server save failed');
@@ -598,7 +635,7 @@
       try {
         const res = await fetch('/api/transactions', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: getApiHeaders(true),
           body: JSON.stringify(txObj)
         });
         if (!res.ok) throw new Error('Server save failed');
@@ -619,7 +656,6 @@
       let totalPrincipalRepaidAllTime = 0;
       let totalInterestAllTime = 0;
 
-      // Cumulative through selectedCycle for available pool
       let sharesThroughCycle = 0;
       let principalRepaidThroughCycle = 0;
       let loansDisbursedThroughCycle = 0;
@@ -677,7 +713,6 @@
 
       const m = getCycleMetrics(selectedCycle);
 
-      // KPIs
       document.getElementById('kpi-total-shares').textContent = formatTHB(m.totalSharesAllTime);
       document.getElementById('kpi-cycle-shares').textContent = `Cycle collected: ${formatTHB(m.cycleShares)}`;
       document.getElementById('kpi-available-pool').textContent = formatTHB(m.availableCyclePool);
@@ -685,7 +720,6 @@
       document.getElementById('kpi-interest-pool').textContent = `Cycle interest earned: ${formatTHB(m.cycleInterestEarned)}`;
       document.getElementById('kpi-ledger-balance').textContent = formatTHB(m.ledgerBalance);
 
-      // Reconciliation & Dividend
       document.getElementById('recon-ledger').textContent = formatTHB(m.ledgerBalance);
       updateReconciliation();
 
@@ -695,7 +729,6 @@
       document.getElementById('div-account-count').textContent = acctCount;
       document.getElementById('div-per-account').textContent = formatTHB(perAcctDiv);
 
-      // Calculator pool badge
       document.getElementById('calc-pool-badge').textContent = `Available Pool (${selectedCycle}): ${formatTHB(m.availableCyclePool)}`;
 
       renderAccountsTable(selectedCycle);
@@ -733,7 +766,9 @@
       datalist.innerHTML = '';
 
       accounts.forEach(acc => {
-        datalist.innerHTML += `<option value="${acc.memberName || acc.accountId}">`;
+        const safeAccountId = escapeHtml(acc.accountId);
+        const safeMemberName = escapeHtml(acc.memberName);
+        datalist.innerHTML += `<option value="${escapeHtml(acc.memberName || acc.accountId)}">`;
 
         const totalPaid = transactions
           .filter(t => getTxCategory(t.type) === 'SHARE' && matchesAccount(t, acc))
@@ -748,8 +783,8 @@
 
         tbody.innerHTML += `
           <tr class="hover:bg-slate-800/30 transition">
-            <td class="p-3 font-bold text-white">${acc.accountId}</td>
-            <td class="p-3 text-slate-300">${acc.memberName}</td>
+            <td class="p-3 font-bold text-white">${safeAccountId}</td>
+            <td class="p-3 text-slate-300">${safeMemberName}</td>
             <td class="p-3">${formatTHB(targetShare)}</td>
             <td class="p-3 text-emerald-400 font-semibold">${formatTHB(totalPaid)}</td>
             <td class="p-3">
@@ -786,14 +821,14 @@
             : '<span class="px-2 py-0.5 text-xs rounded-full bg-indigo-500/10 text-indigo-400">Loan Repayment</span>';
 
         const metaNote = cat === 'LOAN_DISBURSEMENT' && tx.meta?.firstRepaymentCycle
-          ? `1st Due: ${tx.meta.firstRepaymentCycle} (${tx.meta.term || 1} mo)`
-          : (tx.meta?.guarantor ? `Guarantor: ${tx.meta.guarantor}` : '—');
+          ? `1st Due: ${escapeHtml(tx.meta.firstRepaymentCycle)} (${escapeHtml(tx.meta.term || 1)} mo)`
+          : (tx.meta?.guarantor ? `Guarantor: ${escapeHtml(tx.meta.guarantor)}` : '—');
 
         tbody.innerHTML += `
           <tr class="hover:bg-slate-800/30 transition">
-            <td class="p-3 text-slate-300">${String(tx.date || '').slice(0, 10)}</td>
-            <td class="p-3 font-semibold text-indigo-400">${cyc}</td>
-            <td class="p-3 font-bold text-white">${getTxDisplayName(tx)}</td>
+            <td class="p-3 text-slate-300">${escapeHtml(String(tx.date || '').slice(0, 10))}</td>
+            <td class="p-3 font-semibold text-indigo-400">${escapeHtml(cyc)}</td>
+            <td class="p-3 font-bold text-white">${escapeHtml(getTxDisplayName(tx))}</td>
             <td class="p-3">${typeBadge}</td>
             <td class="p-3 font-semibold text-white">${formatTHB(amt)}</td>
             <td class="p-3 text-amber-400">${formatTHB(intr)}</td>
@@ -831,13 +866,33 @@
     }
 
     // ==================== FORM HANDLERS ====================
-    function syncAutoCyclePreview() {
+    function handleManualCycleChange() {
+      manualCycleOverride = true;
+      const chosenCycle = document.getElementById('tx-cycle-month').value;
+      if (chosenCycle) {
+        document.getElementById('auto-cycle-badge').textContent = `Assigned Cycle: ${formatCycleLabel(chosenCycle)}`;
+        const firstDue = addMonthsToCycle(chosenCycle, 1);
+        document.getElementById('tx-first-due-hint').textContent =
+          getTxCategory(document.getElementById('tx-type').value) === 'LOAN_DISBURSEMENT'
+            ? `First repayment installment will fall due in ${formatCycleLabel(firstDue)}.`
+            : '';
+      }
+    }
+
+    function syncAutoCyclePreview(dateChanged = false) {
+      if (dateChanged) {
+        manualCycleOverride = false;
+      }
       const dateVal = document.getElementById('tx-date').value;
       const autoCycle = getCoopCycleMonth(dateVal);
-      document.getElementById('tx-cycle-month').value = autoCycle;
-      document.getElementById('auto-cycle-badge').textContent = `Assigned Cycle: ${formatCycleLabel(autoCycle)}`;
+      const activeCycle = manualCycleOverride && document.getElementById('tx-cycle-month').value
+        ? document.getElementById('tx-cycle-month').value
+        : autoCycle;
 
-      const firstDue = addMonthsToCycle(autoCycle, 1);
+      document.getElementById('tx-cycle-month').value = activeCycle;
+      document.getElementById('auto-cycle-badge').textContent = `Assigned Cycle: ${formatCycleLabel(activeCycle)}`;
+
+      const firstDue = addMonthsToCycle(activeCycle, 1);
       document.getElementById('tx-first-due-hint').textContent =
         getTxCategory(document.getElementById('tx-type').value) === 'LOAN_DISBURSEMENT'
           ? `First repayment installment will fall due in ${formatCycleLabel(firstDue)}.`
@@ -848,7 +903,7 @@
       const cat = getTxCategory(document.getElementById('tx-type').value);
       document.getElementById('tx-interest-wrapper').classList.toggle('hidden', cat !== 'LOAN_REPAYMENT');
       document.getElementById('tx-loan-meta-wrapper').classList.toggle('hidden', cat !== 'LOAN_DISBURSEMENT');
-      syncAutoCyclePreview();
+      syncAutoCyclePreview(false);
     }
 
     async function handleTransactionSubmit(e) {
@@ -891,7 +946,7 @@
         interest,
         meta: cat === 'LOAN_DISBURSEMENT' ? {
           borrowerCategory: document.getElementById('tx-borrower-cat').value,
-          term: parseInt(document.getElementById('tx-loan-term').value) || 1,
+          term: parseInt(document.getElementById('tx-loan-term').value, 10) || 1,
           guarantor: document.getElementById('tx-guarantor').value.trim(),
           firstRepaymentCycle: addMonthsToCycle(cycleMonth, 1)
         } : {}
@@ -900,6 +955,8 @@
       await persistTransaction(txObj);
       document.getElementById('tx-amount').value = '';
       document.getElementById('tx-interest').value = '0';
+      manualCycleOverride = false;
+      syncAutoCyclePreview(true);
       showToast(`Saved ${rawType} under cycle ${cycleMonth}`);
     }
 
@@ -924,7 +981,7 @@
     function calculateLoanSchedule() {
       const rate = parseFloat(document.getElementById('calc-rate').value);
       const principal = parseFloat(document.getElementById('calc-principal').value) || 0;
-      const term = Math.min(8, Math.max(1, parseInt(document.getElementById('calc-term').value) || 1));
+      const term = Math.min(8, Math.max(1, parseInt(document.getElementById('calc-term').value, 10) || 1));
       const selectedCycle = document.getElementById('cycle-filter').value;
       const { availableCyclePool } = getCycleMetrics(selectedCycle);
 
@@ -959,7 +1016,7 @@
         tbody.innerHTML += `
           <tr class="hover:bg-slate-800/30 transition">
             <td class="p-3 font-semibold text-slate-400">Month ${i}</td>
-            <td class="p-3 text-indigo-300 font-medium">${dueCycle}</td>
+            <td class="p-3 text-indigo-300 font-medium">${escapeHtml(dueCycle)}</td>
             <td class="p-3 text-white">${formatTHB(balance)}</td>
             <td class="p-3">${formatTHB(monthlyPrincipal)}</td>
             <td class="p-3 text-amber-400">${formatTHB(interest)}</td>
@@ -1018,7 +1075,7 @@
 
       document.getElementById('cycle-filter').value = activeCycle;
       document.getElementById('tx-date').value = todayStr;
-      syncAutoCyclePreview();
+      syncAutoCyclePreview(true);
 
       if (isSabbathNow()) {
         document.getElementById('sabbath-banner').classList.remove('hidden');
