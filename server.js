@@ -108,7 +108,7 @@ const CoOpState =
 const toEntries = (obj) => Object.entries(obj).map(([k, v]) => ({ k, v }));
 const fromEntries = (arr) =>
   (arr || []).reduce((o, e) => {
-    o[e.k] = e.v;
+    if (e && e.k !== undefined) o[e.k] = e.v;
     return o;
   }, {});
 
@@ -119,7 +119,7 @@ app.get('/api/state', wrap(async (req, res) => {
   res.json({
     accounts: fromEntries(doc.accounts),
     transactions: doc.transactions || [],
-    version: doc.version
+    version: doc.version || 0
   });
 }));
 
@@ -132,7 +132,33 @@ app.get('/api/state/version', wrap(async (req, res) => {
 // Save everything (with a version check so devices can't silently overwrite each other)
 app.put('/api/state', wrap(async (req, res) => {
   const { accounts, transactions, baseVersion } = req.body || {};
-  // Load data in the format expected by /api/data
+  const current = await CoOpState.findOne({ key: 'main' });
+  const currentVersion = current ? (current.version || 0) : 0;
+
+  if (typeof baseVersion === 'number' && baseVersion !== currentVersion) {
+    return res.status(409).json({
+      error: 'Version conflict',
+      currentVersion
+    });
+  }
+
+  const updated = await CoOpState.findOneAndUpdate(
+    { key: 'main' },
+    {
+      $set: {
+        accounts: toEntries(accounts || {}),
+        transactions: Array.isArray(transactions) ? transactions : [],
+        version: currentVersion + 1,
+        updatedAt: new Date()
+      }
+    },
+    { upsert: true, new: true }
+  );
+
+  res.json({ ok: true, version: updated.version });
+}));
+
+// Load data in the format expected by /api/data
 app.get('/api/data', wrap(async (req, res) => {
   const doc = await CoOpState.findOne({ key: 'main' }).lean();
   if (!doc) {
@@ -208,39 +234,6 @@ app.post('/api/transactions', wrap(async (req, res) => {
   await doc.save();
 
   res.status(201).json({ ok: true, version: doc.version });
-}));
-
-  if (!accounts || typeof accounts !== 'object' || Array.isArray(accounts) ||
-      !Array.isArray(transactions)) {
-    return res.status(400).json({ error: 'Expected { accounts: {}, transactions: [] }' });
-  }
-
-  const data = { accounts: toEntries(accounts), transactions };
-  const base = Number(baseVersion) || 0;
-
-  // First ever save
-  if (base === 0) {
-    try {
-      await CoOpState.create({ key: 'main', ...data, version: 1 });
-      return res.json({ version: 1 });
-    } catch (err) {
-      if (err.code === 11000) {
-        return res.status(409).json({ error: 'Data already exists, reload first' });
-      }
-      throw err;
-    }
-  }
-
-  // Normal save: only succeeds if nobody else saved since this client loaded
-  const updated = await CoOpState.findOneAndUpdate(
-    { key: 'main', version: base },
-    { $set: data, $inc: { version: 1 } },
-    { new: true }
-  );
-  if (!updated) {
-    return res.status(409).json({ error: 'Data changed on another device, reload first' });
-  }
-  res.json({ version: updated.version });
 }));
 
 // ---------------------------------------------------------------
