@@ -936,8 +936,26 @@
       }
     }
 
+    // Repairs half-empty accounts (missing id/name/numbers) so they can be viewed, edited and deleted
+    function normalizeAccounts() {
+      if (!accounts || typeof accounts !== 'object') return;
+      Object.keys(accounts).forEach(key => {
+        const acc = accounts[key];
+        if (!acc || typeof acc !== 'object') { delete accounts[key]; return; }
+        if (acc.name === undefined || acc.name === null) acc.name = '';
+        acc.name = String(acc.name);
+        if (!acc.id) acc.id = key;
+        if (acc.id !== key && !accounts[acc.id]) { // key and id disagree: line them up
+          accounts[acc.id] = acc;
+          delete accounts[key];
+        }
+        ['shares', 'loanBalance', 'dividends'].forEach(f => { if (!isFinite(acc[f])) acc[f] = 0; });
+      });
+    }
+
     function getSortedAccounts() {
       if (!accounts || typeof accounts !== 'object') return [];
+      normalizeAccounts();
       return Object.values(accounts).sort((a, b) => {
         const nameCompare = (a.name || '').localeCompare(b.name || '');
         if (nameCompare !== 0) return nameCompare;
@@ -1115,6 +1133,7 @@
     }
 
     function recomputeAccountSharesFromTransactions() {
+      normalizeAccounts();
       Object.values(accounts).forEach(acc => { acc.shares = 0; });
       transactions.forEach(tx => {
         if (tx.type === 'Share Contribution' && tx.memberName) {
@@ -1323,7 +1342,7 @@
       const acc = accounts[accId];
       if (!acc) return;
 
-      const newAccId = prompt(`Member ID for ${acc.name} (e.g. Krystal-1):`, acc.id);
+      const newAccId = prompt(`Member ID${acc.name ? ' for ' + acc.name : ''} (e.g. Krystal-1):`, acc.id || '');
       if (newAccId === null) return;
       const trimmedId = newAccId.trim();
       if (!trimmedId) {
@@ -1331,7 +1350,7 @@
         return;
       }
 
-      const newName = prompt(`Member Full Name (applies to ALL accounts of this member):`, acc.name);
+      const newName = prompt(`Member Full Name (applies to ALL accounts of this member):`, acc.name || '');
       if (newName === null) return;
       const cleanName = newName.trim().replace(/\s+/g, ' ');
 
@@ -1379,7 +1398,7 @@
         .filter(tx => tx.type === 'Share Contribution' && memberKey(tx.memberName) === memberKey(acc.name))
         .reduce((sum, tx) => sum + (tx.amount || 0), 0);
 
-      let msg = `Delete account ${accId} (${acc.name})?`;
+      let msg = `Delete account ${accId || '(no ID)'} (${acc.name || 'no name'})?`;
       if (linkedTxs.length > 0) {
         msg += `\n\n• ${linkedTxs.length} loan/repayment record(s) on this account will also be deleted.`;
       }
@@ -1886,8 +1905,8 @@
         tbody.innerHTML += `
           <tr class="hover:bg-slate-800/30 transition">
             <td class="p-3 font-semibold text-slate-500">${index + 1}.</td>
-            <td class="p-3 font-bold text-white">${acc.id}</td>
-            <td class="p-3 font-medium text-indigo-400 cursor-pointer hover:underline" onclick="openMemberModal('${acc.name}')">${acc.name}</td>
+            <td class="p-3 font-bold text-white">${acc.id || '<span class="italic font-normal text-slate-500">(no ID)</span>'}</td>
+            <td class="p-3 font-medium text-indigo-400 cursor-pointer hover:underline" onclick="openMemberModal('${acc.name}')">${acc.name || '<span class="italic font-normal text-slate-500">(no name)</span>'}</td>
             <td class="p-3 font-semibold text-emerald-400">฿${(acc.shares || 0).toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td>
             <td class="p-3">
               <span class="px-2 py-0.5 text-xs font-semibold rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">Active</span>
