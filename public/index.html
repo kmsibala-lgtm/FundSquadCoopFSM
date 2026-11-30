@@ -181,6 +181,9 @@
         <button id="btn-tab-loans" onclick="switchTab('tab-loans')" class="tab-btn w-full text-left text-slate-400 hover:bg-slate-800/60 hover:text-slate-200 px-3.5 py-2.5 rounded-xl text-xs font-semibold transition flex items-center gap-2.5">
           <span>💵</span> Active Loans
         </button>
+        <button id="btn-tab-calc" onclick="switchTab('tab-calc')" class="tab-btn w-full text-left text-slate-400 hover:bg-slate-800/60 hover:text-slate-200 px-3.5 py-2.5 rounded-xl text-xs font-semibold transition flex items-center gap-2.5">
+          <span>🧮</span> Loan Calculator
+        </button>
         <button id="btn-tab-logs" onclick="switchTab('tab-logs')" class="tab-btn w-full text-left text-slate-400 hover:bg-slate-800/60 hover:text-slate-200 px-3.5 py-2.5 rounded-xl text-xs font-semibold transition flex items-center gap-2.5">
           <span>📝</span> Transaction Logs
         </button>
@@ -232,6 +235,7 @@
     <button id="mbtn-tab-summary" onclick="switchTab('tab-summary')" class="mtab-btn flex-shrink-0 w-[76px] flex flex-col items-center gap-0.5 py-2 rounded-xl text-[10px] font-semibold transition text-slate-400"><span class="text-lg leading-none">📅</span>Summary</button>
     <button id="mbtn-tab-payouts" onclick="switchTab('tab-payouts')" class="mtab-btn flex-shrink-0 w-[76px] flex flex-col items-center gap-0.5 py-2 rounded-xl text-[10px] font-semibold transition text-slate-400"><span class="text-lg leading-none">💰</span>Payouts</button>
     <button id="mbtn-tab-loans" onclick="switchTab('tab-loans')" class="mtab-btn flex-shrink-0 w-[76px] flex flex-col items-center gap-0.5 py-2 rounded-xl text-[10px] font-semibold transition text-slate-400"><span class="text-lg leading-none">💵</span>Loans</button>
+    <button id="mbtn-tab-calc" onclick="switchTab('tab-calc')" class="mtab-btn flex-shrink-0 w-[76px] flex flex-col items-center gap-0.5 py-2 rounded-xl text-[10px] font-semibold transition text-slate-400"><span class="text-lg leading-none">🧮</span>Calculator</button>
     <button id="mbtn-tab-logs" onclick="switchTab('tab-logs')" class="mtab-btn flex-shrink-0 w-[76px] flex flex-col items-center gap-0.5 py-2 rounded-xl text-[10px] font-semibold transition text-slate-400"><span class="text-lg leading-none">📝</span>Logs</button>
     <button id="mbtn-tab-notice" onclick="switchTab('tab-notice')" class="mtab-btn flex-shrink-0 w-[76px] flex flex-col items-center gap-0.5 py-2 rounded-xl text-[10px] font-semibold transition text-slate-400"><span class="text-lg leading-none">📢</span>Notices</button>
   </nav>
@@ -639,6 +643,77 @@
         </div>
       </div>
 
+      <!-- TAB: LOAN CALCULATOR -->
+      <div id="tab-calc" class="tab-content hidden space-y-6">
+        <div class="bg-slate-900/60 p-6 rounded-2xl border border-slate-800 space-y-4">
+          <div>
+            <h2 class="font-bold text-base text-white">FundSquadCoop Loan Payment Calculator</h2>
+            <p class="text-xs text-slate-400">Diminishing interest: equal principal every month, interest on the remaining balance. Shows each month's payment from the first to the last.</p>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div>
+              <label for="lc-amount" class="block text-xs text-slate-400 font-medium mb-1">Loan amount (THB) — any amount</label>
+              <input id="lc-amount" type="text" value="10,000" inputmode="decimal" autocomplete="off" placeholder="e.g. 250,000" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500">
+            </div>
+            <div>
+              <label for="lc-term" class="block text-xs text-slate-400 font-medium mb-1">Loan term</label>
+              <select id="lc-term" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500"></select>
+            </div>
+            <div>
+              <label for="lc-rate" class="block text-xs text-slate-400 font-medium mb-1">Interest rate per month (%)</label>
+              <input id="lc-rate" type="number" min="0" step="any" value="3" inputmode="decimal" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500">
+            </div>
+            <div>
+              <label for="lc-start" class="block text-xs text-slate-400 font-medium mb-1">First payment month</label>
+              <input id="lc-start" type="month" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500">
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center gap-3">
+            <button id="lc-go" type="button" class="bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-sm px-6 py-2.5 rounded-xl transition shadow-lg shadow-indigo-600/20">Calculate schedule</button>
+            <button type="button" onclick="lcSetRate(3)" class="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-semibold px-3 py-2 rounded-xl transition">Member 3%</button>
+            <button type="button" onclick="lcSetRate(5)" class="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-semibold px-3 py-2 rounded-xl transition">Non-Member 5%</button>
+          </div>
+          <p id="lc-err" role="alert" class="text-xs text-rose-400 min-h-[1em]"></p>
+        </div>
+
+        <div id="lc-out" class="hidden space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="bg-slate-900/60 p-5 rounded-2xl border border-slate-800 space-y-1">
+              <p class="text-xs text-slate-400 font-medium uppercase tracking-wider">Starting payment</p>
+              <h3 id="lc-first-pay" class="text-2xl font-bold text-indigo-400"></h3>
+              <p id="lc-first-month" class="text-xs text-slate-400"></p>
+            </div>
+            <div class="bg-slate-900/60 p-5 rounded-2xl border border-slate-800 space-y-1">
+              <p class="text-xs text-slate-400 font-medium uppercase tracking-wider">Ending payment</p>
+              <h3 id="lc-last-pay" class="text-2xl font-bold text-emerald-400"></h3>
+              <p id="lc-last-month" class="text-xs text-slate-400"></p>
+            </div>
+          </div>
+          <p id="lc-totals" class="text-sm text-slate-300 font-medium"></p>
+          <div class="bg-slate-900/60 rounded-2xl border border-slate-800 overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-sm text-slate-300">
+                <thead class="bg-slate-950 text-xs text-slate-400 uppercase tracking-wider border-b border-slate-800">
+                  <tr>
+                    <th class="p-3">#</th>
+                    <th class="p-3">Month</th>
+                    <th class="p-3 text-right">Payment</th>
+                    <th class="p-3 text-right">Principal</th>
+                    <th class="p-3 text-right">Interest</th>
+                    <th class="p-3 text-right">Balance</th>
+                  </tr>
+                </thead>
+                <tbody id="lc-rows" class="divide-y divide-slate-800/50"></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center gap-3">
+            <button id="lc-shot" type="button" class="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-sm font-semibold px-5 py-2.5 rounded-xl transition">Save screenshot</button>
+            <p id="lc-note" class="text-xs text-slate-400"></p>
+          </div>
+        </div>
+      </div>
+
       <!-- TAB 5: TRANSACTION LOGS -->
       <div id="tab-logs" class="tab-content hidden space-y-6">
         <div class="bg-slate-900/60 p-6 rounded-2xl border border-slate-800 space-y-4">
@@ -1029,6 +1104,7 @@
       'tab-summary': ['Monthly Summary', 'What each account owes this billing window'],
       'tab-payouts': ['Payout Calculations', 'Projected end-of-cycle returns per account'],
       'tab-loans': ['Active Loans', 'Loan schedule, monthly installments and repayments'],
+      'tab-calc': ['Loan Calculator', 'Work out any loan’s monthly payments before you release it'],
       'tab-logs': ['Transaction Logs', 'Record, edit and review every transaction'],
       'tab-notice': ['Notice Generator', 'Copy-ready summary for the group chat']
     };
@@ -2554,6 +2630,176 @@
       renderLogsTable();
       generateGroupSummary();
     }
+  </script>
+  <script>
+  // ==================== LOAN CALCULATOR TAB ====================
+  var lcSetRate;
+  (function () {
+    var $ = function (id) { return document.getElementById(id); };
+    var money = function (n) { return n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
+    var names = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+    var MAX_TERM = 8;
+    var result = null;
+
+    for (var t = 1; t <= MAX_TERM; t++) {
+      var o = document.createElement("option");
+      o.value = t; o.textContent = t + (t === 1 ? " month" : " months");
+      $("lc-term").appendChild(o);
+    }
+    $("lc-term").value = 4;
+
+    var d = new Date();
+    $("lc-start").value = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0");
+
+    // accepts "250000", "250,000", "฿250,000.50", "1 000 000" ...
+    function parseAmount(v) {
+      var cleaned = String(v || "").replace(/[^0-9.]/g, "");
+      var firstDot = cleaned.indexOf(".");
+      if (firstDot !== -1) cleaned = cleaned.slice(0, firstDot + 1) + cleaned.slice(firstDot + 1).replace(/\./g, "");
+      return parseFloat(cleaned);
+    }
+
+    lcSetRate = function (r) { $("lc-rate").value = r; if (result) calc(); };
+
+    function label(y, m, i) {
+      var t = m + i;
+      return names[((t % 12) + 12) % 12] + " " + (y + Math.floor(t / 12));
+    }
+
+    function calc() {
+      var err = $("lc-err"); err.textContent = "";
+      var P = parseAmount($("lc-amount").value);
+      var n = parseInt($("lc-term").value, 10);
+      var r = parseFloat($("lc-rate").value);
+      if (!(P > 0)) { err.textContent = "Enter a loan amount greater than 0."; return; }
+      if (P > 1e13) { err.textContent = "That amount is too large to calculate accurately (maximum 10 trillion)."; return; }
+      if (!(n >= 1 && n <= MAX_TERM)) { err.textContent = "Choose a loan term from 1 to " + MAX_TERM + " months."; return; }
+      if (!(r >= 0)) { err.textContent = "Enter an interest rate of 0 or more."; return; }
+      var parts = ($("lc-start").value || "").split("-");
+      if (parts.length < 2) { err.textContent = "Choose the first payment month."; return; }
+      var y = parseInt(parts[0], 10), m = parseInt(parts[1], 10) - 1;
+
+      var mr = r / 100;
+      var bal = P, totalInt = 0, totalPaid = 0, html = "", rows = [];
+      for (var i = 0; i < n; i++) {
+        var interest = bal * mr;
+        var principal = (i === n - 1) ? bal : P / n;
+        var payment = principal + interest;
+        bal = Math.max(0, bal - principal);
+        totalInt += interest; totalPaid += payment;
+        var row = [String(i + 1), label(y, m, i), money(payment), money(principal), money(interest), money(bal)];
+        rows.push(row);
+        html += '<tr class="hover:bg-slate-800/30 transition">' + row.map(function (c, k) {
+          return '<td class="p-3' + (k > 1 ? ' text-right' : '') + (k === 2 ? ' font-bold text-indigo-400' : '') + '">' + c + '</td>';
+        }).join("") + "</tr>";
+      }
+      $("lc-rows").innerHTML = html;
+      $("lc-first-pay").textContent = "฿" + rows[0][2];
+      $("lc-first-month").textContent = rows[0][1];
+      $("lc-last-pay").textContent = "฿" + rows[n - 1][2];
+      $("lc-last-month").textContent = rows[n - 1][1];
+      var totals = "Total interest: " + money(totalInt) + "   |   Total to repay: " + money(totalPaid);
+      $("lc-totals").textContent = totals;
+      $("lc-note").textContent = "";
+      result = { P: P, n: n, r: r, rows: rows, totals: totals };
+      $("lc-out").classList.remove("hidden");
+    }
+
+    // Draws the schedule onto a canvas so the image looks the same on every device.
+    // Column widths follow the numbers, so very large amounts still fit.
+    function screenshot() {
+      if (!result) return;
+      var S = 2, pad = 36, rowH = 40;
+      var sans = "system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif";
+      var probe = document.createElement("canvas").getContext("2d");
+      probe.font = "600 14px " + sans;
+      var widths = [2, 3, 4, 5].map(function (ci) {
+        var w = 0;
+        result.rows.forEach(function (r) { w = Math.max(w, probe.measureText(r[ci]).width); });
+        return Math.max(w, probe.measureText(["Payment", "Principal", "Interest", "Balance"][ci - 2]).width) + 28;
+      });
+      var left = 8 + 52 + 160;                       // "#" and "Month" columns
+      var W = Math.max(900, Math.ceil(pad * 2 + left + widths[0] + widths[1] + widths[2] + widths[3]));
+      var H = pad + 90 + 70 + 36 + rowH * (result.rows.length + 1) + 40 + pad;
+      var c = document.createElement("canvas");
+      c.width = W * S; c.height = H * S;
+      var x = c.getContext("2d");
+      x.scale(S, S);
+      x.fillStyle = "#ffffff"; x.fillRect(0, 0, W, H);
+      var y = pad;
+      x.fillStyle = "#1d2b26"; x.textBaseline = "alphabetic"; x.textAlign = "left";
+      x.font = "700 26px " + sans;
+      x.fillText("FundSquadCoop loan payment schedule", pad, y + 24);
+      x.fillStyle = "#5d6e67"; x.font = "15px " + sans;
+      x.fillText("Amount " + money(result.P) + "  |  " + result.n + " month" + (result.n > 1 ? "s" : "") +
+        "  |  " + result.r + "% interest per month, diminishing", pad, y + 52);
+      y += 74;
+      var bw = (W - pad * 2 - 16) / 2;
+      [["Starting payment", result.rows[0][2], result.rows[0][1], pad],
+       ["Ending payment", result.rows[result.rows.length - 1][2], result.rows[result.rows.length - 1][1], pad + bw + 16]]
+        .forEach(function (b) {
+          x.fillStyle = "#e4f0ea"; x.fillRect(b[3], y, bw, 70);
+          x.fillStyle = "#5d6e67"; x.font = "13px " + sans; x.fillText(b[0], b[3] + 14, y + 20);
+          x.fillStyle = "#1d2b26"; x.font = "700 22px " + sans; x.fillText(b[1], b[3] + 14, y + 46);
+          x.fillStyle = "#5d6e67"; x.font = "13px " + sans; x.fillText(b[2], b[3] + 14, y + 64);
+        });
+      y += 70 + 20;
+      x.fillStyle = "#5d6e67"; x.font = "14px " + sans;
+      x.fillText(result.totals.replace(/ {3}\| {3}/, "    |    "), pad, y + 14);
+      y += 30;
+      // right edges of the four number columns, laid out from the right-hand side
+      var edges = [], right = W - pad - 8;
+      for (var k = 3; k >= 0; k--) { edges[k] = right; right -= widths[k]; }
+      var leftX = [pad + 8, pad + 60];
+      var heads = ["#", "Month", "Payment", "Principal", "Interest", "Balance"];
+      x.fillStyle = "#e4f0ea"; x.fillRect(pad, y, W - pad * 2, rowH);
+      x.fillStyle = "#1d2b26"; x.font = "600 14px " + sans;
+      function line(cells, yy) {
+        cells.forEach(function (t, i) {
+          x.textAlign = i < 2 ? "left" : "right";
+          x.fillText(t, i < 2 ? leftX[i] : edges[i - 2], yy);
+        });
+      }
+      line(heads, y + 25);
+      y += rowH;
+      x.font = "14px " + sans;
+      result.rows.forEach(function (r) {
+        x.fillStyle = "#d7e0dc"; x.fillRect(pad, y, W - pad * 2, 1);
+        x.fillStyle = "#1d2b26";
+        line(r, y + 25);
+        y += rowH;
+      });
+      x.fillStyle = "#d7e0dc"; x.fillRect(pad, y, W - pad * 2, 1);
+
+      c.toBlob(function (blob) {
+        if (!blob) { $("lc-note").textContent = "Couldn’t create the image. Try another browser."; return; }
+        var file = new File([blob], "loan-schedule.png", { type: "image/png" });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          navigator.share({ files: [file], title: "Loan payment schedule" }).catch(function () {});
+          return;
+        }
+        var a = document.createElement("a");
+        a.href = URL.createObjectURL(blob); a.download = "loan-schedule.png";
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+        $("lc-note").textContent = "Screenshot saved as loan-schedule.png.";
+      }, "image/png");
+    }
+
+    $("lc-go").addEventListener("click", calc);
+    $("lc-amount").addEventListener("blur", function () {
+      var v = parseAmount(this.value);
+      if (v > 0 && v <= 1e13) this.value = v.toLocaleString("en-US", { maximumFractionDigits: 2 });
+    });
+    ["lc-amount", "lc-rate", "lc-start"].forEach(function (id) {
+      $(id).addEventListener("input", function () { if (result) calc(); });
+    });
+    $("lc-term").addEventListener("change", function () { if (result) calc(); });
+    $("lc-shot").addEventListener("click", screenshot);
+    ["lc-amount", "lc-rate", "lc-start"].forEach(function (id) {
+      $(id).addEventListener("keydown", function (e) { if (e.key === "Enter") calc(); });
+    });
+  })();
   </script>
 </body>
 </html>
