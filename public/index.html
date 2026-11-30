@@ -8,6 +8,15 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
   <meta name="apple-mobile-web-app-title" content="FundSquad">
+  <script>
+    (function () {
+      var dark = false;
+      try { dark = localStorage.getItem('fs_theme') === 'dark'; } catch (e) {}
+      if (dark) document.documentElement.classList.add('dark');
+      var m = document.querySelector('meta[name="theme-color"]');
+      if (m) m.setAttribute('content', dark ? '#020617' : '#f4f5f9');
+    })();
+  </script>
   <title>FundSquad Co-Op Financial System</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -23,6 +32,93 @@
     .overflow-x-auto { -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
     #sync-status, #sync-status-m { cursor: pointer; }
     button { touch-action: manipulation; }
+
+        /* =====================================================================
+       MODERN THEME LAYER — clean light theme by default, dark via toggle
+       ===================================================================== */
+    :root { --ring: rgba(99, 102, 241, 0.22); }
+    html { color-scheme: dark; }
+    html:not(.dark) { color-scheme: light; }
+    body { -webkit-font-smoothing: antialiased; letter-spacing: -0.005em; }
+    table { font-variant-numeric: tabular-nums; }
+    .overflow-x-auto table thead th { font-weight: 600; letter-spacing: 0.06em; font-size: 11px; }
+    input:focus, select:focus, textarea:focus { outline: none; box-shadow: 0 0 0 3px var(--ring); }
+    button, a { transition: background-color .15s ease, color .15s ease, border-color .15s ease, box-shadow .15s ease, transform .1s ease; }
+    button:active { transform: scale(0.985); }
+    ::-webkit-scrollbar { height: 8px; width: 8px; }
+    ::-webkit-scrollbar-thumb { background: rgba(100, 116, 139, 0.35); border-radius: 8px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    #page-title { letter-spacing: -0.02em; }
+
+    /* ---------- Light theme ---------- */
+    html:not(.dark) body { background: #f4f5f9 !important; color: #0f172a !important; }
+
+    /* surfaces */
+    html:not(.dark) .bg-slate-900,
+    html:not(.dark) .bg-slate-900\/60,
+    html:not(.dark) .bg-slate-900\/50 { background-color: #ffffff !important; }
+    html:not(.dark) .bg-slate-900\/95 { background-color: rgba(255, 255, 255, 0.92) !important; }
+    html:not(.dark) .bg-slate-900\/60,
+    html:not(.dark) .bg-slate-900\/50 { box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px -12px rgba(15, 23, 42, 0.10); }
+    html:not(.dark) .bg-slate-950,
+    html:not(.dark) .bg-slate-950\/60 { background-color: #f8fafc !important; }
+    html:not(.dark) #member-detail-modal { background-color: rgba(15, 23, 42, 0.45) !important; }
+    html:not(.dark) #member-detail-modal > div { box-shadow: 0 24px 60px -12px rgba(15, 23, 42, 0.35); }
+
+    /* controls */
+    html:not(.dark) .bg-slate-800,
+    html:not(.dark) .bg-slate-800\/80 { background-color: #f1f5f9 !important; }
+    html:not(.dark) input.bg-slate-800,
+    html:not(.dark) select.bg-slate-800,
+    html:not(.dark) textarea.bg-slate-800 { background-color: #ffffff !important; }
+    html:not(.dark) .bg-slate-700 { background-color: #cbd5e1 !important; }
+    html:not(.dark) .hover\:bg-slate-700:hover { background-color: #e2e8f0 !important; }
+    html:not(.dark) .hover\:bg-slate-800\/60:hover { background-color: #f1f5f9 !important; }
+    html:not(.dark) .hover\:bg-slate-800\/30:hover { background-color: #f8fafc !important; }
+    html:not(.dark) ::placeholder { color: #94a3b8 !important; opacity: 1; }
+
+    /* borders */
+    html:not(.dark) .border-slate-800,
+    html:not(.dark) .border-slate-800\/80,
+    html:not(.dark) .border-slate-700\/50 { border-color: #e8ebf1 !important; }
+    html:not(.dark) .border-slate-700 { border-color: #dde2ea !important; }
+    html:not(.dark) .divide-slate-800\/50 > :not([hidden]) ~ :not([hidden]) { border-color: #eef0f5 !important; }
+
+    /* text */
+    html:not(.dark) .text-white,
+    html:not(.dark) .text-slate-100 { color: #0f172a !important; }
+    html:not(.dark) .text-slate-200 { color: #334155 !important; }
+    html:not(.dark) .text-slate-300 { color: #475569 !important; }
+    html:not(.dark) .text-slate-400 { color: #64748b !important; }
+    html:not(.dark) .text-slate-500 { color: #94a3b8 !important; }
+    html:not(.dark) .hover\:text-slate-200:hover,
+    html:not(.dark) .hover\:text-white:hover { color: #0f172a !important; }
+    html:not(.dark) .text-indigo-400,
+    html:not(.dark) .text-indigo-300 { color: #4f46e5 !important; }
+    html:not(.dark) .hover\:text-indigo-300:hover { color: #4338ca !important; }
+    html:not(.dark) .text-emerald-400 { color: #059669 !important; }
+    html:not(.dark) .text-amber-400,
+    html:not(.dark) .text-amber-500\/80 { color: #d97706 !important; }
+    html:not(.dark) .text-amber-300 { color: #b45309 !important; }
+    html:not(.dark) .text-rose-400 { color: #e11d48 !important; }
+    html:not(.dark) .text-rose-300 { color: #be123c !important; }
+
+    /* danger buttons */
+    html:not(.dark) .bg-rose-950\/60 { background-color: #fff1f2 !important; }
+    html:not(.dark) .hover\:bg-rose-900:hover { background-color: #ffe4e6 !important; }
+    html:not(.dark) .border-rose-800,
+    html:not(.dark) .border-rose-800\/60 { border-color: #fecdd3 !important; }
+
+    /* solid buttons keep white text */
+    html:not(.dark) .bg-indigo-600.text-white,
+    html:not(.dark) .bg-indigo-600\/80.text-white,
+    html:not(.dark) .bg-emerald-600\/90.text-white,
+    html:not(.dark) .bg-indigo-600 .text-white { color: #ffffff !important; }
+    html:not(.dark) .bg-slate-700.text-white { color: #475569 !important; }
+
+    /* navigation */
+    html:not(.dark) aside { box-shadow: 1px 0 0 #e8ebf1; }
+    html:not(.dark) .tab-btn.bg-indigo-600 { box-shadow: 0 6px 14px -6px rgba(79, 70, 229, 0.55); }
 
     @media (max-width: 767px) {
       /* 16px inputs stop iPhone Safari from zooming in on tap; taller = easier to tap */
@@ -96,6 +192,7 @@
 
     <!-- Sidebar Footer Actions -->
     <div class="pt-4 border-t border-slate-800 space-y-2">
+      <button id="theme-toggle" onclick="toggleTheme()" class="w-full bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-semibold px-3 py-2 rounded-xl transition flex items-center justify-center gap-1.5">🌙 Dark mode</button>
       <a href="https://docs.google.com/spreadsheets/d/1m7CPy8srcmMCjC98cEwx86an09_n5fn2hWUGR6L9AQ8/edit" target="_blank" class="w-full bg-emerald-600/90 hover:bg-emerald-500 text-white text-xs font-semibold px-3 py-2 rounded-xl transition shadow-md flex items-center justify-center gap-1.5">
         📊 Open Sheets Record
       </a>
@@ -119,6 +216,7 @@
       <div class="relative">
         <button onclick="toggleMobileMenu(event)" aria-label="More options" class="w-9 h-9 rounded-xl bg-slate-800 text-slate-200 text-lg flex items-center justify-center">⋯</button>
         <div id="mobile-menu" class="hidden absolute right-0 mt-2 w-52 bg-slate-900 border border-slate-700 rounded-xl shadow-2xl p-2 space-y-2">
+          <button id="theme-toggle-m" onclick="toggleMobileMenu(event); toggleTheme()" class="w-full bg-slate-800 text-slate-200 border border-slate-700 text-xs font-semibold px-3 py-2.5 rounded-lg">🌙 Dark mode</button>
           <a href="https://docs.google.com/spreadsheets/d/1m7CPy8srcmMCjC98cEwx86an09_n5fn2hWUGR6L9AQ8/edit" target="_blank" class="block w-full bg-emerald-600/90 text-white text-xs font-semibold px-3 py-2.5 rounded-lg text-center">📊 Open Sheets Record</a>
           <button onclick="toggleMobileMenu(event); confirmResetCycle()" class="w-full bg-rose-950/60 text-rose-300 border border-rose-800/60 text-xs font-semibold px-3 py-2.5 rounded-lg">⚠️ Reset Cycle</button>
         </div>
@@ -188,6 +286,12 @@
     </div>
 
     <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-28 md:pb-6 space-y-6">
+
+      <!-- Page header -->
+      <div>
+        <h2 id="page-title" class="text-2xl font-extrabold text-white">Dashboard</h2>
+        <p id="page-subtitle" class="text-sm text-slate-400 mt-0.5">Cash position, bank reconciliation and cycle overview</p>
+      </div>
 
       <!-- Global Period Selectors & Billing Window Config -->
       <div class="grid grid-cols-1 md:grid-cols-3 gap-4 bg-slate-900/50 p-4 rounded-2xl border border-slate-800">
@@ -357,10 +461,40 @@
           </form>
         </div>
 
+        <div class="bg-slate-900/60 p-6 rounded-2xl border border-slate-800 space-y-4">
+          <div>
+            <h2 class="font-bold text-base text-white">Edit / Delete an Account</h2>
+            <p class="text-xs text-slate-400">Pick an account, then change its details or delete it. You can also tap a Member ID in the table below to load it here.</p>
+          </div>
+          <form id="manage-form" onsubmit="saveManagedAccount(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="sm:col-span-2 lg:col-span-4">
+              <label class="block text-xs text-slate-400 font-medium mb-1">Select Account</label>
+              <select id="manage-select" onchange="fillManageFields()" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500"></select>
+            </div>
+            <div>
+              <label class="block text-xs text-slate-400 font-medium mb-1">Member ID</label>
+              <input type="text" id="manage-id" placeholder="e.g. Krystal-1" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500">
+            </div>
+            <div class="lg:col-span-2">
+              <label class="block text-xs text-slate-400 font-medium mb-1">Member Full Name</label>
+              <input type="text" id="manage-name" placeholder="e.g. Krystal May Bautista" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500">
+            </div>
+            <div>
+              <label class="block text-xs text-slate-400 font-medium mb-1">Accumulated Shares (THB)</label>
+              <input type="number" id="manage-shares" min="0" step="0.01" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500">
+            </div>
+            <p class="sm:col-span-2 lg:col-span-4 text-[11px] text-slate-400">Changing the name updates every account and transaction of that member. Changing the Member ID updates its loan and repayment records.</p>
+            <div class="sm:col-span-2 lg:col-span-4 flex flex-wrap justify-end gap-3">
+              <button type="button" onclick="deleteManagedAccount()" class="bg-rose-950/60 hover:bg-rose-900 text-rose-300 border border-rose-800 text-sm font-semibold px-5 py-2.5 rounded-xl transition">Delete Account</button>
+              <button type="submit" class="bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-sm px-6 py-2.5 rounded-xl transition shadow-lg shadow-indigo-600/20">Save Changes</button>
+            </div>
+          </form>
+        </div>
+
         <div class="bg-slate-900/60 rounded-2xl border border-slate-800 overflow-hidden">
           <div class="p-4 border-b border-slate-800 flex justify-between items-center">
             <h2 class="font-bold text-base text-white">Registered Accounts Breakdown</h2>
-            <span class="text-xs text-slate-400">Sequence, Member ID, Full Name, Shares & Management</span>
+            <span class="text-xs text-slate-400">Sequence, Member ID, Full Name & Shares</span>
           </div>
           <div class="overflow-x-auto">
             <table class="w-full text-left text-sm text-slate-300">
@@ -371,7 +505,6 @@
                   <th class="p-3">Member Full Name</th>
                   <th class="p-3">Accumulated Shares (Paid)</th>
                   <th class="p-3">Status</th>
-                  <th class="p-3 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody id="member-table-body" class="divide-y divide-slate-800/50"></tbody>
@@ -394,7 +527,7 @@
             <p id="sum-loan-sub" class="text-[11px] text-slate-400"></p>
           </div>
           <div class="bg-indigo-600/10 p-5 rounded-2xl border border-indigo-500/30 space-y-1">
-            <p class="text-xs text-indigo-300 font-medium uppercase tracking-wider">Total Money All In All</p>
+            <p class="text-xs text-indigo-300 font-medium uppercase tracking-wider">Total for All (All In All)</p>
             <h3 id="sum-grand" class="text-2xl font-bold text-white">฿0.00</h3>
             <p id="sum-grand-sub" class="text-[11px] text-slate-300"></p>
           </div>
@@ -592,7 +725,7 @@
             <p id="ntc-loan-sub" class="text-[11px] text-slate-400"></p>
           </div>
           <div class="bg-indigo-600/10 p-5 rounded-2xl border border-indigo-500/30 space-y-1">
-            <p class="text-xs text-indigo-300 font-medium uppercase tracking-wider">Total Money All In All</p>
+            <p class="text-xs text-indigo-300 font-medium uppercase tracking-wider">Total for All (All In All)</p>
             <h3 id="ntc-grand" class="text-2xl font-bold text-white">฿0.00</h3>
             <p id="ntc-grand-sub" class="text-[11px] text-slate-300"></p>
           </div>
@@ -638,6 +771,7 @@
       const dateInput = document.getElementById('tx-date');
       if (dateInput) dateInput.value = todayStr;
 
+      updateThemeButtons();
       checkSabbath();
       updateCyclePeriod();
       loadCloudData();
@@ -877,7 +1011,42 @@
       refreshAllViews();
     }
 
+    const TAB_TITLES = {
+      'tab-dash': ['Dashboard', 'Cash position, bank reconciliation and cycle overview'],
+      'tab-directory': ['Members Directory', 'Every member with their accounts, shares and loans'],
+      'tab-members': ['Accounts Directory', 'Register members, then edit or delete accounts'],
+      'tab-summary': ['Monthly Summary', 'What each account owes this billing window'],
+      'tab-payouts': ['Payout Calculations', 'Projected end-of-cycle returns per account'],
+      'tab-loans': ['Active Loans', 'Loan schedule, monthly installments and repayments'],
+      'tab-logs': ['Transaction Logs', 'Record, edit and review every transaction'],
+      'tab-notice': ['Notice Generator', 'Copy-ready summary for the group chat']
+    };
+
+    function updateThemeButtons() {
+      const dark = document.documentElement.classList.contains('dark');
+      const label = dark ? '☀️ Light mode' : '🌙 Dark mode';
+      ['theme-toggle', 'theme-toggle-m'].forEach(id => {
+        const b = document.getElementById(id);
+        if (b) b.textContent = label;
+      });
+      const m = document.querySelector('meta[name="theme-color"]');
+      if (m) m.setAttribute('content', dark ? '#020617' : '#f4f5f9');
+    }
+
+    function toggleTheme() {
+      const dark = document.documentElement.classList.toggle('dark');
+      try { localStorage.setItem('fs_theme', dark ? 'dark' : 'light'); } catch (e) {}
+      updateThemeButtons();
+    }
+
     function switchTab(tabId) {
+      const t = TAB_TITLES[tabId];
+      if (t) {
+        const titleEl = document.getElementById('page-title');
+        const subEl = document.getElementById('page-subtitle');
+        if (titleEl) titleEl.innerText = t[0];
+        if (subEl) subEl.innerText = t[1];
+      }
       document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
       document.querySelectorAll('.tab-btn').forEach(btn => {
         btn.classList.remove('bg-indigo-600', 'text-white');
@@ -1144,6 +1313,10 @@
           }
         }
       });
+      // manual corrections made via "Edit ID & Info" are kept on top of the calculated amount
+      Object.values(accounts).forEach(acc => {
+        if (acc.shareAdjustment) acc.shares = Math.max(0, (acc.shares || 0) + acc.shareAdjustment);
+      });
     }
 
     function editEntireMemberName(oldMemberName) {
@@ -1338,48 +1511,113 @@
       });
     }
 
-    function editMemberInfo(accId) {
-      const acc = accounts[accId];
-      if (!acc) return;
+    // ---------- Edit / Delete panel (Accounts Directory) ----------
+    function populateManageSelect(forceKey) {
+      const sel = document.getElementById('manage-select');
+      if (!sel) return;
+      const prev = forceKey !== undefined ? 'k:' + forceKey : sel.value;
+      const values = [];
+      let html = '<option value="">-- Select an account to edit or delete --</option>';
+      getSortedAccounts().forEach(acc => {
+        const v = 'k:' + acc.id;
+        values.push(v);
+        html += `<option value="${v}">${acc.id || '(no ID)'} — ${acc.name || '(no name)'}</option>`;
+      });
+      sel.innerHTML = html;
+      if (prev && values.includes(prev)) {
+        sel.value = prev;
+        if (forceKey !== undefined) fillManageFields();
+      } else {
+        sel.value = '';
+        fillManageFields();
+      }
+    }
 
-      const newAccId = prompt(`Member ID${acc.name ? ' for ' + acc.name : ''} (e.g. Krystal-1):`, acc.id || '');
-      if (newAccId === null) return;
-      const trimmedId = newAccId.trim();
-      if (!trimmedId) {
-        alert("Member ID cannot be empty.");
+    function getManagedKey() {
+      const sel = document.getElementById('manage-select');
+      if (!sel || !sel.value) return null;
+      return sel.value.slice(2);
+    }
+
+    function fillManageFields() {
+      const key = getManagedKey();
+      const idEl = document.getElementById('manage-id');
+      const nameEl = document.getElementById('manage-name');
+      const sharesEl = document.getElementById('manage-shares');
+      if (!idEl || !nameEl || !sharesEl) return;
+      const acc = key === null ? null : accounts[key];
+      idEl.value = acc ? (acc.id || '') : '';
+      nameEl.value = acc ? (acc.name || '') : '';
+      sharesEl.value = acc ? (acc.shares || 0).toFixed(2) : '';
+    }
+
+    function selectAccountForManage(accId) {
+      populateManageSelect(accId);
+      const form = document.getElementById('manage-form');
+      if (form && form.scrollIntoView) form.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    function saveManagedAccount(e) {
+      if (e) e.preventDefault();
+      const key = getManagedKey();
+      if (key === null || !accounts[key]) {
+        alert('Please select an account first.');
+        return;
+      }
+      const acc = accounts[key];
+      const newId = document.getElementById('manage-id').value.trim();
+      const cleanName = document.getElementById('manage-name').value.trim().replace(/\s+/g, ' ');
+      const newShares = parseFloat(document.getElementById('manage-shares').value);
+
+      if (!newId) {
+        alert('Member ID cannot be empty.');
+        return;
+      }
+      if (newId !== key && accounts[newId]) {
+        alert(`Error: Member ID "${newId}" already exists. Please choose a unique ID.`);
         return;
       }
 
-      const newName = prompt(`Member Full Name (applies to ALL accounts of this member):`, acc.name || '');
-      if (newName === null) return;
-      const cleanName = newName.trim().replace(/\s+/g, ' ');
+      recomputeAccountSharesFromTransactions();
+      const calculatedBase = (acc.shares || 0) - (acc.shareAdjustment || 0); // what payments alone add up to
+      const oldName = acc.name;
 
-      if (trimmedId !== accId) {
-        if (accounts[trimmedId]) {
-          alert(`Error: Member ID "${trimmedId}" already exists. Please choose a unique ID.`);
-          return;
-        }
-        accounts[trimmedId] = { ...acc, id: trimmedId };
-        delete accounts[accId];
+      if (newId !== key) {
+        accounts[newId] = { ...acc, id: newId };
+        delete accounts[key];
         transactions.forEach(tx => {
-          if (tx.accId === accId) tx.accId = trimmedId;
+          if (tx.accId === key) tx.accId = newId;
         });
       }
 
-      const oldName = acc.name;
-      if (cleanName && cleanName !== oldName) {
+      if (cleanName !== oldName) {
         Object.values(accounts).forEach(a => {
           if (memberKey(a.name) === memberKey(oldName)) a.name = cleanName;
         });
+        accounts[newId].name = cleanName;
         transactions.forEach(tx => {
           if (memberKey(tx.memberName) === memberKey(oldName)) tx.memberName = cleanName;
         });
       }
 
+      if (!isNaN(newShares) && newShares >= 0) {
+        accounts[newId].shareAdjustment = r2(newShares - calculatedBase);
+      }
+
       recomputeAccountSharesFromTransactions();
       saveData();
       refreshAllViews();
-      showToast(`Member ID & name updated.`);
+      populateManageSelect(newId);
+      showToast(`Saved changes to ${newId}.`);
+    }
+
+    function deleteManagedAccount() {
+      const key = getManagedKey();
+      if (key === null || !accounts[key]) {
+        alert('Please select an account first.');
+        return;
+      }
+      deleteAccount(key);
     }
 
     // Delete an account added by mistake
@@ -1894,10 +2132,11 @@
       const tbody = document.getElementById('member-table-body');
       if (!tbody) return;
       tbody.innerHTML = '';
+      populateManageSelect();
 
       const list = getSortedAccounts();
       if (list.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="6" class="p-4 text-center text-slate-500">No member accounts registered yet.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="5" class="p-4 text-center text-slate-500">No member accounts registered yet.</td></tr>';
         return;
       }
 
@@ -1905,15 +2144,11 @@
         tbody.innerHTML += `
           <tr class="hover:bg-slate-800/30 transition">
             <td class="p-3 font-semibold text-slate-500">${index + 1}.</td>
-            <td class="p-3 font-bold text-white">${acc.id || '<span class="italic font-normal text-slate-500">(no ID)</span>'}</td>
+            <td class="p-3 font-bold text-white cursor-pointer hover:text-indigo-300" title="Tap to edit or delete this account" onclick="selectAccountForManage('${acc.id}')">${acc.id || '<span class="italic font-normal text-slate-500">(no ID)</span>'}</td>
             <td class="p-3 font-medium text-indigo-400 cursor-pointer hover:underline" onclick="openMemberModal('${acc.name}')">${acc.name || '<span class="italic font-normal text-slate-500">(no name)</span>'}</td>
             <td class="p-3 font-semibold text-emerald-400">฿${(acc.shares || 0).toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td>
             <td class="p-3">
               <span class="px-2 py-0.5 text-xs font-semibold rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">Active</span>
-            </td>
-            <td class="p-3 text-right">
-              <button onclick="editMemberInfo('${acc.id}')" class="bg-indigo-600/80 hover:bg-indigo-500 text-white text-xs px-2.5 py-1 rounded-lg transition border border-indigo-500/30">Edit ID & Info</button>
-              <button onclick="deleteAccount('${acc.id}')" class="bg-rose-950/60 hover:bg-rose-900 text-rose-300 text-xs px-2.5 py-1 rounded-lg transition border border-rose-800 ml-1">Delete</button>
             </td>
           </tr>
         `;
@@ -2209,7 +2444,7 @@
         summary += `\n----------------------------------\nTOTAL BREAKDOWN\n`;
         summary += `• Total Share Collectable (${c.accounts} acct × ${fmtTHB(SHARE_PER_ACCOUNT)}): ${fmtTHB(c.shareCollectable)}\n`;
         summary += `• Total Loan Collection: ${fmtTHB(c.loanCollectable)}\n`;
-        summary += `• TOTAL MONEY ALL IN ALL: ${fmtTHB(c.grandCollectable)}\n`;
+        summary += `• TOTAL FOR ALL (ALL IN ALL): ${fmtTHB(c.grandCollectable)}\n`;
         summary += `• Collected so far: ${fmtTHB(c.grandCollected)} | Still to collect: ${fmtTHB(Math.max(0, c.grandCollectable - c.grandCollected))}\n`;
       }
 
