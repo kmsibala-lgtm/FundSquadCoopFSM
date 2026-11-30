@@ -2552,10 +2552,9 @@
 
         const c = computeCollection(activeMonthVal);
         summary += `\n----------------------------------\nTOTAL BREAKDOWN\n`;
-        summary += `• Total Share Collectable (${c.accounts} acct × ${fmtTHB(SHARE_PER_ACCOUNT)}): ${fmtTHB(c.shareCollectable)}\n`;
+        summary += `• Total Share Collectable (${c.accounts} × ${fmtTHB(SHARE_PER_ACCOUNT)}): ${fmtTHB(c.shareCollectable)}\n`;
         summary += `• Total Loan Collection: ${fmtTHB(c.loanCollectable)}\n`;
-        summary += `• TOTAL FOR ALL (ALL IN ALL): ${fmtTHB(c.grandCollectable)}\n`;
-        summary += `• Collected so far: ${fmtTHB(c.grandCollected)} | Still to collect: ${fmtTHB(Math.max(0, c.grandCollectable - c.grandCollected))}\n`;
+        summary += `• TOTAL Funds: ${fmtTHB(c.grandCollectable)}\n`;
       }
 
       const summaryBox = document.getElementById('group-summary-text');
