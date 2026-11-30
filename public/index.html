@@ -298,7 +298,8 @@
         <div class="flex flex-col gap-1.5">
           <label class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Active Cycle Month:</label>
           <div class="flex items-center gap-2">
-            <input type="month" id="active-month" onchange="onActiveMonthChange()" class="bg-slate-800 border border-slate-700 rounded-lg px-3 py-1.5 text-sm text-white focus:outline-none focus:border-indigo-500">
+            <input type="month" id="active-month" onchange="onActiveMonthChange()" oninput="onActiveMonthChange()" class="bg-slate-800 border border-slate-700 rounded-lg px-3 py-1.5 text-sm text-white focus:outline-none focus:border-indigo-500">
+            <button type="button" onclick="goToCurrentCycle()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-semibold px-3 py-2 rounded-lg transition" title="Jump to the cycle that today falls in">Current</button>
           </div>
           <span id="active-display-span" class="text-xs text-indigo-400 font-medium"></span>
         </div>
@@ -322,22 +323,22 @@
           <div class="bg-slate-900/60 p-5 rounded-2xl border border-slate-800 space-y-2">
             <p class="text-xs text-slate-400 font-medium uppercase tracking-wider">Total Accumulated Shares</p>
             <h3 id="dash-total-shares" class="text-2xl font-bold text-white">฿0.00</h3>
-            <p class="text-xs text-emerald-400">Total member equity balance (Paid)</p>
+            <p id="dash-total-shares-sub" class="text-xs text-emerald-400">Total member equity balance (Paid)</p>
           </div>
           <div class="bg-slate-900/60 p-5 rounded-2xl border border-slate-800 space-y-2">
             <p class="text-xs text-slate-400 font-medium uppercase tracking-wider">Total Active Loans</p>
             <h3 id="dash-total-loans" class="text-2xl font-bold text-amber-400">฿0.00</h3>
-            <p class="text-xs text-amber-500/80">Outstanding loan principal</p>
+            <p id="dash-total-loans-sub" class="text-xs text-amber-500/80">Outstanding loan principal</p>
           </div>
           <div class="bg-slate-900/60 p-5 rounded-2xl border border-slate-800 space-y-2">
             <p class="text-xs text-slate-400 font-medium uppercase tracking-wider">Window Available Loan Pool</p>
             <h3 id="dash-loan-pool" class="text-2xl font-bold text-indigo-400">฿0.00</h3>
-            <p class="text-xs text-slate-400">Available to loan out this window</p>
+            <p id="dash-loan-pool-sub" class="text-xs text-slate-400">Available to loan out this window</p>
           </div>
           <div class="bg-slate-900/60 p-5 rounded-2xl border border-slate-800 space-y-2">
             <p class="text-xs text-slate-400 font-medium uppercase tracking-wider">Window Cash Outflow</p>
             <h3 id="dash-outflow" class="text-2xl font-bold text-rose-400">฿0.00</h3>
-            <p class="text-xs text-slate-400">Disbursed loans</p>
+            <p id="dash-outflow-sub" class="text-xs text-slate-400">Disbursed loans</p>
           </div>
         </div>
 
@@ -393,6 +394,7 @@
             <h2 class="font-bold text-base text-white">Net Cash Flow (Billing Window)</h2>
             <div class="text-3xl font-extrabold text-indigo-400" id="dash-net-flow">฿0.00</div>
             <p class="text-xs text-slate-400">Net liquidity change during the 25th-to-5th billing window.</p>
+            <div id="dash-breakdown" class="space-y-1 text-xs"></div>
           </div>
           <div class="bg-slate-900/60 p-6 rounded-2xl border border-slate-800 space-y-4">
             <h2 class="font-bold text-base text-white">Total Active Accounts</h2>
@@ -776,6 +778,15 @@
       updateCyclePeriod();
       loadCloudData();
     });
+
+    function goToCurrentCycle() {
+      const el = document.getElementById('active-month');
+      if (!el) return;
+      const n = new Date();
+      const today = `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}-${String(n.getDate()).padStart(2, '0')}`;
+      el.value = monthOfDate(today);
+      onActiveMonthChange();
+    }
 
     function onActiveMonthChange() {
       const activeMonthInput = document.getElementById('active-month');
@@ -1964,70 +1975,93 @@
       if (cancelBtn) cancelBtn.classList.add('hidden');
     }
 
-    function renderDashboard() {
-      recomputeAccountSharesFromTransactions();
-
-      let monthlyInflow = 0;
-      let monthlyOutflow = 0;
-      let totalAccumulatedShares = 0;
-      let totalActiveLoans = 0;
-
-      Object.values(accounts).forEach(acc => {
-        totalAccumulatedShares += (acc.shares || 0);
-        totalActiveLoans += (acc.loanBalance || 0);
-      });
-
-      const activeMonthInput = document.getElementById('active-month');
-      const activeMonthVal = activeMonthInput ? activeMonthInput.value : '2026-11';
+    // Every dashboard number is worked out for the SELECTED cycle:
+    //  - "window" figures use only transactions dated 25th (prev month) -> 5th (active month)
+    //  - "to date" figures are cumulative up to the end of that window (later transactions are ignored)
+    function getDashboardFigures(activeMonthVal) {
       const { startStr, endStr } = getBillingWindow(activeMonthVal);
+      const isInflow = t => t.type === 'Share Contribution' || t.type === 'Loan Repayment' || t.type === 'Late Fee';
+      const f = {
+        startStr, endStr,
+        beginning: 0, inflow: 0, outflow: 0,
+        sharesWin: 0, repayWin: 0, interestWin: 0, feesWin: 0, loansWin: 0, txCount: 0,
+        sharesToDate: 0, loansOutstanding: 0
+      };
 
-      transactions.forEach(tx => {
-        if (!activeMonthVal || (tx.date >= startStr && tx.date <= endStr)) {
-          if (tx.type === 'Share Contribution' || tx.type === 'Loan Repayment' || tx.type === 'Late Fee') {
-            monthlyInflow += tx.amount;
-          } else if (tx.type === 'Member Loan' || tx.type === 'Non-Member Loan') {
-            monthlyOutflow += tx.amount;
+      transactions.forEach(t => {
+        if (!t.date) return;
+        const amt = Number(t.amount) || 0;
+        const loan = isLoanType(t.type);
+
+        if (t.date < startStr) {
+          if (isInflow(t)) f.beginning += amt;
+          else if (loan) f.beginning -= amt;
+        } else if (t.date <= endStr) {
+          f.txCount += 1;
+          if (isInflow(t)) {
+            f.inflow += amt;
+            if (t.type === 'Share Contribution') f.sharesWin += amt;
+            else if (t.type === 'Loan Repayment') {
+              f.repayWin += amt;
+              f.interestWin += (t.interestPortion !== undefined ? t.interestPortion : 0);
+            } else f.feesWin += amt;
+          } else if (loan) {
+            f.outflow += amt;
+            f.loansWin += amt;
           }
+        }
+
+        if (t.date <= endStr) {
+          if (t.type === 'Share Contribution') f.sharesToDate += amt;
+          else if (loan) f.loansOutstanding += amt;
+          else if (t.type === 'Loan Repayment') f.loansOutstanding -= repaymentPrincipal(t);
         }
       });
 
-      const windowLoanPool = monthlyInflow;
-      let beginningBalance = 0;
-      if (activeMonthVal) {
-        transactions.forEach(tx => {
-          if (tx.date && tx.date < startStr) {
-            if (tx.type === 'Share Contribution' || tx.type === 'Loan Repayment' || tx.type === 'Late Fee') {
-              beginningBalance += tx.amount;
-            } else if (tx.type === 'Member Loan' || tx.type === 'Non-Member Loan') {
-              beginningBalance -= tx.amount;
-            }
-          }
-        });
+      // manual share corrections made in the Accounts Directory
+      Object.values(accounts).forEach(acc => { f.sharesToDate += (acc.shareAdjustment || 0); });
+      f.sharesToDate = Math.max(0, f.sharesToDate);
+      f.loansOutstanding = Math.max(0, f.loansOutstanding);
+      f.ending = f.beginning + f.inflow - f.outflow;
+      return f;
+    }
+
+    function renderDashboard() {
+      recomputeAccountSharesFromTransactions();
+
+      const activeMonthVal = getActiveMonthVal() || '2026-11';
+      const f = getDashboardFigures(activeMonthVal);
+      const set = (id, text) => { const el = document.getElementById(id); if (el) el.innerText = text; };
+      const winTxt = `${f.startStr} → ${f.endStr}`;
+
+      set('dash-total-shares', fmtTHB(f.sharesToDate));
+      set('dash-total-shares-sub', `All share payments up to ${f.endStr}`);
+      set('dash-total-loans', fmtTHB(f.loansOutstanding));
+      set('dash-total-loans-sub', `Principal still owed at ${f.endStr}`);
+      set('dash-loan-pool', fmtTHB(Math.max(0, f.ending)));
+      set('dash-loan-pool-sub', `Cash on hand at ${f.endStr}, after this window's loans`);
+      set('dash-outflow', fmtTHB(f.outflow));
+      set('dash-outflow-sub', `Loans released ${winTxt}`);
+
+      set('dash-net-flow', fmtTHB(f.inflow - f.outflow));
+      const bd = document.getElementById('dash-breakdown');
+      if (bd) {
+        const row = (label, val, cls) => `<div class="flex justify-between gap-3"><span class="text-slate-400">${label}</span><span class="font-semibold ${cls}">${val}</span></div>`;
+        bd.innerHTML =
+          row('Shares collected', fmtTHB(f.sharesWin), 'text-emerald-400') +
+          row('Loan repayments' + (f.interestWin > 0 ? ` (incl. ${fmtTHB(f.interestWin)} interest)` : ''), fmtTHB(f.repayWin), 'text-emerald-400') +
+          (f.feesWin > 0 ? row('Late fees', fmtTHB(f.feesWin), 'text-emerald-400') : '') +
+          row('Loans released', '−' + fmtTHB(f.loansWin), 'text-rose-400') +
+          `<div class="pt-1 text-[11px] text-slate-500">${f.txCount} transaction${f.txCount === 1 ? '' : 's'} in ${winTxt}</div>`;
       }
+      set('dash-acc-count', Object.keys(accounts).length);
 
-      const endingBalance = beginningBalance + monthlyInflow - monthlyOutflow;
+      set('recon-beginning', fmtTHB(f.beginning));
+      set('recon-inflow', fmtTHB(f.inflow));
+      set('recon-outflow', fmtTHB(f.outflow));
+      set('recon-ending', fmtTHB(f.ending));
 
-      const safeSetText = (id, text) => {
-        const el = document.getElementById(id);
-        if (el) el.innerText = text;
-      };
-
-      safeSetText('dash-inflow', `฿${monthlyInflow.toLocaleString(undefined, {minimumFractionDigits: 2})}`);
-      safeSetText('dash-loan-pool', `฿${windowLoanPool.toLocaleString(undefined, {minimumFractionDigits: 2})}`);
-      safeSetText('dash-outflow', `฿${monthlyOutflow.toLocaleString(undefined, {minimumFractionDigits: 2})}`);
-      safeSetText('dash-total-shares', `฿${totalAccumulatedShares.toLocaleString()}`);
-      safeSetText('dash-total-loans', `฿${totalActiveLoans.toLocaleString()}`);
-      
-      const netFlow = monthlyInflow - monthlyOutflow;
-      safeSetText('dash-net-flow', `฿${netFlow.toLocaleString(undefined, {minimumFractionDigits: 2})}`);
-      safeSetText('dash-acc-count', Object.keys(accounts).length);
-
-      safeSetText('recon-beginning', `฿${beginningBalance.toLocaleString(undefined, {minimumFractionDigits: 2})}`);
-      safeSetText('recon-inflow', `฿${monthlyInflow.toLocaleString(undefined, {minimumFractionDigits: 2})}`);
-      safeSetText('recon-outflow', `฿${monthlyOutflow.toLocaleString(undefined, {minimumFractionDigits: 2})}`);
-      safeSetText('recon-ending', `฿${endingBalance.toLocaleString(undefined, {minimumFractionDigits: 2})}`);
-
-      window.calculatedEndingBalance = endingBalance;
+      window.calculatedEndingBalance = f.ending;
       updateBankReconciliation();
     }
 
