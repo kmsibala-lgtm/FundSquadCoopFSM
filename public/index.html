@@ -2528,7 +2528,7 @@
         monthYearStr = new Date(y, m - 1, 1).toLocaleString('default', { month: 'long', year: 'numeric' });
       }
 
-      let summary = `FUNDSQUAD CO-OP MONTHLY SUMMARY\nPeriod: ${monthYearStr}\n\n----------------------------------\n\n`;
+      let summary = `FUNDSQUAD CO-OP MONTHLY SUMMARY\nPeriod: ${monthYearStr}\n----------------------------------\n\n`;
       if (list.length === 0) {
         summary += "No registered accounts yet.";
       } else {
@@ -2545,16 +2545,15 @@
           summary += `No active loan collectibles for this window.\n`;
         } else {
           loanRows.forEach(({ acc, info }, index) => {
-            const mark = info.isPaid ? "✅" : (info.paid > 0 ? `[ ] (remaining ${fmtTHB(info.remaining)})` : "[ ]");
-            summary += `${index + 1}. ${acc.id} - ${fmtTHB(info.total)}
+            summary += `${index + 1}. ${acc.id} - ${fmtTHB(info.total)}${info.isPaid ? ' ✅' : ''}\n`;
           });
         }
 
         const c = computeCollection(activeMonthVal);
         summary += `\n----------------------------------\nTOTAL BREAKDOWN\n`;
-        summary += `• Total Share Collectable: ${fmtTHB(c.shareCollectable)}\n`;
+        summary += `• Total Share Contribution: ${fmtTHB(c.shareCollectable)}\n`;
         summary += `• Total Loan Collection: ${fmtTHB(c.loanCollectable)}\n`;
-        summary += `• TOTAL Funds: ${fmtTHB(c.grandCollectable)}\n`;
+        summary += `• TOTAL FUNDS: ${fmtTHB(c.grandCollectable)}\n`;
       }
 
       const summaryBox = document.getElementById('group-summary-text');
