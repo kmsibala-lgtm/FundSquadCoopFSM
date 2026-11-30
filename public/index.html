@@ -25,15 +25,20 @@
     button { touch-action: manipulation; }
 
     @media (max-width: 767px) {
+      /* 16px inputs stop iPhone Safari from zooming in on tap; taller = easier to tap */
       input:not([type=checkbox]):not([type=radio]), select, textarea {
         font-size: 16px !important;
         min-height: 44px;
       }
+      /* keep table columns readable: swipe the table sideways instead of squashing text */
       .overflow-x-auto table th, .overflow-x-auto table td { white-space: nowrap; }
+      /* bigger tap targets for the small buttons inside tables */
       table button { min-height: 36px; padding-left: 0.75rem; padding-right: 0.75rem; }
+      /* member pop-up becomes a bottom sheet */
       #member-detail-modal { padding: 0 !important; align-items: flex-end !important; }
       #member-detail-modal > div { max-width: 100% !important; max-height: 92vh !important;
         border-radius: 1.25rem 1.25rem 0 0 !important; padding: 1rem !important; }
+      /* tighter side padding so content uses the full width */
       main { padding-left: 0.75rem !important; padding-right: 0.75rem !important; }
     }
   </style>
@@ -121,7 +126,7 @@
     </div>
   </header>
 
-  <!-- MOBILE: bottom tab bar -->
+  <!-- MOBILE: bottom tab bar (swipe sideways to see all tabs) -->
   <nav id="mobile-nav" class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-slate-900/95 backdrop-blur border-t border-slate-800 flex overflow-x-auto no-scrollbar px-1 pt-1 safe-bottom">
     <button id="mbtn-tab-dash" onclick="switchTab('tab-dash')" class="mtab-btn flex-shrink-0 w-[76px] flex flex-col items-center gap-0.5 py-2 rounded-xl text-[10px] font-semibold transition text-indigo-300 bg-indigo-500/15"><span class="text-lg leading-none">📊</span>Dashboard</button>
     <button id="mbtn-tab-directory" onclick="switchTab('tab-directory')" class="mtab-btn flex-shrink-0 w-[76px] flex flex-col items-center gap-0.5 py-2 rounded-xl text-[10px] font-semibold transition text-slate-400"><span class="text-lg leading-none">👥</span>Members</button>
@@ -148,21 +153,24 @@
         <div class="flex justify-between items-start border-b border-slate-800 pb-4">
           <div>
             <h3 id="modal-member-name" class="text-xl font-bold text-white">Member Details</h3>
-            <p id="modal-member-sub" class="text-xs text-slate-400">Individual Member Overview &amp; Account Breakdown</p>
+            <p id="modal-member-sub" class="text-xs text-slate-400">Individual Member Overview & Account Breakdown</p>
           </div>
           <button onclick="closeMemberModal()" class="text-slate-400 hover:text-white text-lg font-bold">✕</button>
         </div>
 
+        <!-- Accounts owned -->
         <div class="space-y-3">
-          <h4 class="text-xs font-bold text-slate-400 uppercase tracking-wider">Associated Accounts &amp; Shares</h4>
+          <h4 class="text-xs font-bold text-slate-400 uppercase tracking-wider">Associated Accounts & Shares</h4>
           <div id="modal-accounts-list" class="space-y-2"></div>
         </div>
 
+        <!-- Active Loans -->
         <div class="space-y-3">
-          <h4 class="text-xs font-bold text-slate-400 uppercase tracking-wider">Active Loans &amp; Repayments</h4>
+          <h4 class="text-xs font-bold text-slate-400 uppercase tracking-wider">Active Loans & Repayments</h4>
           <div id="modal-loans-list" class="space-y-2"></div>
         </div>
 
+        <!-- Monthly Shares Paid History -->
         <div class="space-y-3">
           <h4 class="text-xs font-bold text-slate-400 uppercase tracking-wider">Share Contributions History (By Billing Cycle)</h4>
           <div id="modal-share-months" class="flex flex-wrap gap-2"></div>
@@ -191,9 +199,9 @@
           <span id="active-display-span" class="text-xs text-indigo-400 font-medium"></span>
         </div>
         <div class="flex flex-col gap-1.5">
-          <label class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Share Collection Window:</label>
+          <label class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Strict Collection Window:</label>
           <div class="text-xs text-slate-300 bg-slate-800/80 px-3 py-2 rounded-lg border border-slate-700/50 flex items-center justify-between">
-            <span>25th Cycle Mo — 5th Next Mo</span>
+            <span>25th Prev Mo — 5th Active Mo</span>
             <span class="text-emerald-400 font-semibold text-[10px] bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20">Manual Verification</span>
           </div>
         </div>
@@ -233,8 +241,8 @@
         <div class="bg-slate-900/60 p-6 rounded-2xl border border-slate-800 space-y-6">
           <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-slate-800 pb-4">
             <div>
-              <h2 class="font-bold text-base text-white">Billing Window Balance &amp; Bank Reconciliation</h2>
-              <p class="text-xs text-slate-400">Match ledger calculations with your bank statement for the active billing span</p>
+              <h2 class="font-bold text-base text-white">Billing Window Balance & Bank Reconciliation</h2>
+              <p class="text-xs text-slate-400">Match ledger calculations with your bank statement for the active billing span (25th–5th)</p>
             </div>
             <div class="flex items-center gap-3">
               <button onclick="downloadMonthlyStatement()" class="bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold px-3 py-2 rounded-xl transition shadow-lg shadow-indigo-600/20 flex items-center gap-1.5">
@@ -280,7 +288,7 @@
           <div class="bg-slate-900/60 p-6 rounded-2xl border border-slate-800 space-y-4">
             <h2 class="font-bold text-base text-white">Net Cash Flow (Billing Window)</h2>
             <div class="text-3xl font-extrabold text-indigo-400" id="dash-net-flow">฿0.00</div>
-            <p class="text-xs text-slate-400">Net liquidity change during the active billing window.</p>
+            <p class="text-xs text-slate-400">Net liquidity change during the 25th-to-5th billing window.</p>
           </div>
           <div class="bg-slate-900/60 p-6 rounded-2xl border border-slate-800 space-y-4">
             <h2 class="font-bold text-base text-white">Total Active Accounts</h2>
@@ -330,11 +338,12 @@
       <!-- TAB 2: ACCOUNTS DIRECTORY -->
       <div id="tab-members" class="tab-content hidden space-y-6">
         <div class="bg-slate-900/60 p-6 rounded-2xl border border-slate-800 space-y-4">
-          <h2 class="font-bold text-base text-white">Register Member &amp; Generate Accounts</h2>
+          <h2 class="font-bold text-base text-white">Register Member & Generate Accounts</h2>
+          <p class="text-xs text-slate-400">Type the full name once. Member IDs come from the first name — <span class="text-white font-semibold">Krystal-1</span>, <span class="text-white font-semibold">Krystal-2</span>… (max 5). Each account carries a ฿2,000 monthly share.</p>
           <form id="member-form" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             <div>
               <label class="block text-xs text-slate-400 font-medium mb-1">Full Name</label>
-              <input type="text" id="member-name" required placeholder="e.g. Krystal May" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500">
+              <input type="text" id="member-name" required placeholder="e.g. Krystal May Bautista" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500">
             </div>
             <div>
               <label class="block text-xs text-slate-400 font-medium mb-1">Number of Accounts</label>
@@ -351,14 +360,14 @@
         <div class="bg-slate-900/60 rounded-2xl border border-slate-800 overflow-hidden">
           <div class="p-4 border-b border-slate-800 flex justify-between items-center">
             <h2 class="font-bold text-base text-white">Registered Accounts Breakdown</h2>
-            <span class="text-xs text-slate-400">Sequence, Account ID, Member Full Name, Shares &amp; Management</span>
+            <span class="text-xs text-slate-400">Sequence, Member ID, Full Name, Shares & Management</span>
           </div>
           <div class="overflow-x-auto">
             <table class="w-full text-left text-sm text-slate-300">
               <thead class="bg-slate-950 text-xs text-slate-400 uppercase tracking-wider border-b border-slate-800">
                 <tr>
                   <th class="p-3">#</th>
-                  <th class="p-3">Account ID</th>
+                  <th class="p-3">Member ID</th>
                   <th class="p-3">Member Full Name</th>
                   <th class="p-3">Accumulated Shares (Paid)</th>
                   <th class="p-3">Status</th>
@@ -373,10 +382,28 @@
 
       <!-- TAB 3: MONTHLY SUMMARY -->
       <div id="tab-summary" class="tab-content hidden space-y-6">
-        <div class="bg-slate-900/60 rounded-2xl border border-slate-800 overflow-hidden space-y-2">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div class="bg-slate-900/60 p-5 rounded-2xl border border-slate-800 space-y-1">
+            <p class="text-xs text-slate-400 font-medium uppercase tracking-wider">Total Share Collectable</p>
+            <h3 id="sum-share" class="text-2xl font-bold text-emerald-400">฿0.00</h3>
+            <p id="sum-share-sub" class="text-[11px] text-slate-400"></p>
+          </div>
+          <div class="bg-slate-900/60 p-5 rounded-2xl border border-slate-800 space-y-1">
+            <p class="text-xs text-slate-400 font-medium uppercase tracking-wider">Total Loan Collection</p>
+            <h3 id="sum-loan" class="text-2xl font-bold text-amber-400">฿0.00</h3>
+            <p id="sum-loan-sub" class="text-[11px] text-slate-400"></p>
+          </div>
+          <div class="bg-indigo-600/10 p-5 rounded-2xl border border-indigo-500/30 space-y-1">
+            <p class="text-xs text-indigo-300 font-medium uppercase tracking-wider">Total Money All In All</p>
+            <h3 id="sum-grand" class="text-2xl font-bold text-white">฿0.00</h3>
+            <p id="sum-grand-sub" class="text-[11px] text-slate-300"></p>
+          </div>
+        </div>
+
+                <div class="bg-slate-900/60 rounded-2xl border border-slate-800 overflow-hidden space-y-2">
           <div class="p-4 border-b border-slate-800">
-            <h2 class="font-bold text-base text-white">Individual Account Checklist &amp; Status</h2>
-            <p class="text-xs text-slate-400">Separate breakdown of share contributions and monthly loan installments due per account for this billing window</p>
+            <h2 class="font-bold text-base text-white">Individual Account Checklist & Status</h2>
+            <p class="text-xs text-slate-400">Separate breakdown of share contributions and loan collectibles per account for this billing window</p>
           </div>
           <div class="overflow-x-auto">
             <table class="w-full text-left text-sm text-slate-300">
@@ -397,12 +424,9 @@
         </div>
 
         <div class="bg-slate-900/60 rounded-2xl border border-slate-800 overflow-hidden space-y-2">
-          <div class="p-4 border-b border-slate-800 flex flex-wrap justify-between items-center gap-2">
-            <div>
-              <h2 class="font-bold text-base text-white">Member Total Payment Summary (Monthly)</h2>
-              <p class="text-xs text-slate-400">Aggregated total amount due per member across all their registered accounts for the active month</p>
-            </div>
-            <div id="summary-grand-totals" class="text-xs font-semibold text-indigo-300 bg-slate-950/80 px-3 py-2 rounded-xl border border-slate-800"></div>
+          <div class="p-4 border-b border-slate-800">
+            <h2 class="font-bold text-base text-white">Member Total Payment Summary (Monthly)</h2>
+            <p class="text-xs text-slate-400">Aggregated total amount due per member across all their registered accounts for the active month</p>
           </div>
           <div class="overflow-x-auto">
             <table class="w-full text-left text-sm text-slate-300">
@@ -493,9 +517,9 @@
               <label class="block text-xs text-slate-400 font-medium mb-1">Transaction Type</label>
               <select id="tx-type" onchange="toggleTxFields()" required class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500">
                 <option value="Share Contribution">Share Contribution (By Member Name)</option>
-                <option value="Member Loan">Member Loan (By Account ID)</option>
-                <option value="Non-Member Loan">Non-Member Loan (By Account ID)</option>
-                <option value="Loan Repayment">Loan Repayment (By Account ID)</option>
+                <option value="Member Loan">Member Loan (By Member ID)</option>
+                <option value="Non-Member Loan">Non-Member Loan (By Member ID)</option>
+                <option value="Loan Repayment">Loan Repayment (By Member ID)</option>
                 <option value="Late Fee">Late Fee Payment</option>
               </select>
             </div>
@@ -504,12 +528,12 @@
               <select id="tx-member" onchange="autoCalculateShareAmount()" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500"></select>
             </div>
             <div id="container-account-select" class="hidden">
-              <label class="block text-xs text-slate-400 font-medium mb-1">Select Specific Account</label>
-              <select id="tx-account" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500"></select>
+              <label class="block text-xs text-slate-400 font-medium mb-1">Select Member ID (Account)</label>
+              <select id="tx-account" onchange="onTxAccountChange()" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500"></select>
             </div>
             <div>
               <label class="block text-xs text-slate-400 font-medium mb-1">Amount (THB)</label>
-              <input type="number" id="tx-amount" min="1" step="0.01" required class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500">
+              <input type="number" id="tx-amount" min="1" step="0.01" required oninput="refreshTxNote()" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500">
             </div>
             <div>
               <label class="block text-xs text-slate-400 font-medium mb-1">Transaction Date</label>
@@ -517,12 +541,13 @@
             </div>
             <div id="loan-term-container" class="hidden">
               <label class="block text-xs text-slate-400 font-medium mb-1">Loan Term (Months)</label>
-              <input type="number" id="tx-loan-term" min="1" max="8" value="4" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500">
+              <input type="number" id="tx-loan-term" min="1" max="8" value="4" oninput="refreshTxNote()" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500">
             </div>
             <div id="guarantor-container" class="hidden">
               <label class="block text-xs text-slate-400 font-medium mb-1">Guarantor Name</label>
               <input type="text" id="tx-guarantor" placeholder="Required for non-members" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500">
             </div>
+            <p id="tx-note" class="sm:col-span-2 lg:col-span-4 text-xs text-indigo-300"></p>
             <div class="sm:col-span-2 lg:col-span-4 flex justify-end">
               <button type="submit" id="tx-submit-btn" class="bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-sm px-6 py-2.5 rounded-xl transition shadow-lg shadow-indigo-600/20">
                 Submit Transaction
@@ -555,15 +580,33 @@
 
       <!-- TAB 6: NOTICE GENERATOR -->
       <div id="tab-notice" class="tab-content hidden space-y-6">
-        <div class="bg-slate-900/60 p-6 rounded-2xl border border-slate-800 space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div class="bg-slate-900/60 p-5 rounded-2xl border border-slate-800 space-y-1">
+            <p class="text-xs text-slate-400 font-medium uppercase tracking-wider">Total Share Collectable</p>
+            <h3 id="ntc-share" class="text-2xl font-bold text-emerald-400">฿0.00</h3>
+            <p id="ntc-share-sub" class="text-[11px] text-slate-400"></p>
+          </div>
+          <div class="bg-slate-900/60 p-5 rounded-2xl border border-slate-800 space-y-1">
+            <p class="text-xs text-slate-400 font-medium uppercase tracking-wider">Total Loan Collection</p>
+            <h3 id="ntc-loan" class="text-2xl font-bold text-amber-400">฿0.00</h3>
+            <p id="ntc-loan-sub" class="text-[11px] text-slate-400"></p>
+          </div>
+          <div class="bg-indigo-600/10 p-5 rounded-2xl border border-indigo-500/30 space-y-1">
+            <p class="text-xs text-indigo-300 font-medium uppercase tracking-wider">Total Money All In All</p>
+            <h3 id="ntc-grand" class="text-2xl font-bold text-white">฿0.00</h3>
+            <p id="ntc-grand-sub" class="text-[11px] text-slate-300"></p>
+          </div>
+        </div>
+
+                <div class="bg-slate-900/60 p-6 rounded-2xl border border-slate-800 space-y-4">
           <div class="flex justify-between items-center">
             <div>
               <h2 class="font-bold text-base text-white">Group Chat Notice Generator</h2>
-              <p class="text-xs text-slate-400">Displays Account IDs with monthly share &amp; loan collectibles, prior/active loans, and totals.</p>
+              <p class="text-xs text-slate-400">Displays Member IDs only with clean green check verification.</p>
             </div>
             <button onclick="copyGroupSummary()" class="bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold px-4 py-2 rounded-xl transition">Copy Notice</button>
           </div>
-          <textarea id="group-summary-text" rows="20" readonly class="w-full bg-slate-950 border border-slate-800 rounded-xl p-4 text-xs font-mono text-slate-300 focus:outline-none"></textarea>
+          <textarea id="group-summary-text" rows="26" readonly class="w-full bg-slate-950 border border-slate-800 rounded-xl p-4 text-xs font-mono text-slate-300 focus:outline-none"></textarea>
         </div>
       </div>
 
@@ -573,21 +616,12 @@
   <script>
     let accounts = {};
     let transactions = [];
-    let cycleStartMonth = '2026-10';
-
-    function escapeHtml(value) {
-      return String(value ?? '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
-    }
+    let cycleStartMonth = '2026-11';
 
     document.addEventListener('DOMContentLoaded', () => {
       const cycleStartInput = document.getElementById('cycle-start');
       if (cycleStartInput) cycleStartInput.value = cycleStartMonth;
-
+      
       const savedMonth = localStorage.getItem('fs_active_month');
       const activeMonthInput = document.getElementById('active-month');
       if (activeMonthInput) {
@@ -599,7 +633,8 @@
         }
       }
 
-      const todayStr = new Date().toISOString().split('T')[0];
+      const _n = new Date();
+      const todayStr = `${_n.getFullYear()}-${String(_n.getMonth() + 1).padStart(2, '0')}-${String(_n.getDate()).padStart(2, '0')}`;
       const dateInput = document.getElementById('tx-date');
       if (dateInput) dateInput.value = todayStr;
 
@@ -622,7 +657,7 @@
       toast.className = `px-4 py-3 rounded-xl text-xs font-semibold shadow-xl border transition-all duration-300 transform translate-y-2 opacity-0 flex items-center gap-2 ${
         type === 'error' ? 'bg-rose-950/90 text-rose-200 border-rose-800' : 'bg-indigo-950/90 text-indigo-200 border-indigo-800'
       }`;
-      toast.textContent = message;
+      toast.innerHTML = message;
       container.appendChild(toast);
 
       setTimeout(() => toast.classList.remove('translate-y-2', 'opacity-0'), 10);
@@ -677,29 +712,6 @@
       localStorage.setItem('fs_transactions', JSON.stringify(transactions));
     }
 
-    function normalizeAccountsPayload(rawAccounts) {
-      if (Array.isArray(rawAccounts)) {
-        const map = {};
-        rawAccounts.forEach(item => {
-          if (!item) return;
-          const id = item.id || item.accountId;
-          if (!id) return;
-          map[id] = {
-            id,
-            name: item.name || item.memberName || id,
-            shares: Number(item.shares) || 0,
-            monthlyShareDue: Number(item.monthlyShareDue ?? item.monthlyShare) || 2000,
-            loanBalance: Number(item.loanBalance) || 0,
-            loanTermMonths: Number(item.loanTermMonths) || 4,
-            loanRate: Number(item.loanRate) || 0.03,
-            dividends: Number(item.dividends) || 0
-          };
-        });
-        return map;
-      }
-      return rawAccounts && typeof rawAccounts === 'object' ? rawAccounts : {};
-    }
-
     async function loadCloudData() {
       try {
         updateSyncBadge(false, "Loading…");
@@ -710,8 +722,9 @@
         let ok = true;
 
         if (stateVersion === 0) {
+          // Nothing in the cloud yet: adopt this browser's data and upload it
           const local = readLocalData();
-          accounts = normalizeAccountsPayload(local.accounts);
+          accounts = local.accounts;
           transactions = local.transactions;
           cloudLoaded = true;
           if (Object.keys(accounts).length > 0 || transactions.length > 0) {
@@ -720,8 +733,8 @@
             if (ok) showToast("Your existing data was uploaded to the cloud.");
           }
         } else {
-          accounts = normalizeAccountsPayload(data.accounts);
-          transactions = Array.isArray(data.transactions) ? data.transactions : [];
+          accounts = data.accounts || {};
+          transactions = data.transactions || [];
           cloudLoaded = true;
           cacheLocally();
         }
@@ -739,8 +752,8 @@
 
     function loadLocalData() {
       const local = readLocalData();
-      accounts = normalizeAccountsPayload(local.accounts);
-      transactions = Array.isArray(local.transactions) ? local.transactions : [];
+      accounts = local.accounts;
+      transactions = local.transactions;
       recomputeAccountSharesFromTransactions();
       refreshAllViews();
       updateSyncBadge(false, "Offline (not synced)");
@@ -806,6 +819,7 @@
 
     async function checkForUpdates() {
       if (!cloudLoaded || saving || savePending || document.hidden) return;
+      // never interrupt someone who is typing or has a pop-up open
       const ae = document.activeElement;
       if (ae && ['INPUT', 'SELECT', 'TEXTAREA'].includes(ae.tagName)) return;
       if (Date.now() - lastEditTime < 60000) return;
@@ -840,7 +854,7 @@
         const badge = document.getElementById(bid);
         const span = document.getElementById(tid);
         if (!badge || !span) return;
-        span.textContent = text;
+        span.innerText = text;
         badge.className = cls;
       });
     }
@@ -858,7 +872,7 @@
         const endStr = endDate.toLocaleString('default', { month: 'short', year: 'numeric' });
 
         const span = document.getElementById('cycle-display-span');
-        if (span) span.textContent = `${startStr} – ${endStr} (12 Mo)`;
+        if (span) span.innerText = `${startStr} – ${endStr} (12 Mo)`;
       }
       refreshAllViews();
     }
@@ -872,13 +886,14 @@
 
       const targetTab = document.getElementById(tabId);
       if (targetTab) targetTab.classList.remove('hidden');
-
+      
       const activeBtn = document.getElementById('btn-' + tabId);
       if (activeBtn) {
         activeBtn.classList.remove('text-slate-400', 'hover:bg-slate-800/60', 'hover:text-slate-200');
         activeBtn.classList.add('bg-indigo-600', 'text-white');
       }
 
+      // Mobile bottom bar
       document.querySelectorAll('.mtab-btn').forEach(b => {
         b.classList.remove('text-indigo-300', 'bg-indigo-500/15');
         b.classList.add('text-slate-400');
@@ -905,9 +920,9 @@
 
     function checkSabbath() {
       const now = new Date();
-      const day = now.getDay();
+      const day = now.getDay(); 
       const hour = now.getHours();
-      const isSabbath = (day === 5 && hour >= 18) || (day === 6 && hour < 18);
+      let isSabbath = (day === 5 && hour >= 18) || (day === 6 && hour < 18);
 
       if (isSabbath) {
         const banner = document.getElementById('sabbath-banner');
@@ -916,7 +931,7 @@
         if (submitBtn) {
           submitBtn.disabled = true;
           submitBtn.classList.replace('bg-indigo-600', 'bg-slate-700');
-          submitBtn.textContent = 'Disabled During Sabbath';
+          submitBtn.innerText = 'Disabled During Sabbath';
         }
       }
     }
@@ -938,40 +953,165 @@
       return Array.from(namesSet).sort();
     }
 
-    // Cycle month starts on the 25th; share collection window is 25th of that month to 5th of the next month
-    function getBillingWindow(activeMonthStr) {
-      if (!activeMonthStr) activeMonthStr = '2026-10';
-      const [y, m] = activeMonthStr.split('-').map(Number);
-      const startDate = new Date(y, m - 1, 25);
-      const endDate = new Date(y, m, 5);
+    // ==================== SHARE & LOAN HELPERS ====================
+    const SHARE_PER_ACCOUNT = 2000; // every account carries a fixed 2,000 THB monthly share
 
-      const pad = (n) => String(n).padStart(2, '0');
-      const startStr = `${startDate.getFullYear()}-${pad(startDate.getMonth() + 1)}-${pad(startDate.getDate())}`;
-      const endStr = `${endDate.getFullYear()}-${pad(endDate.getMonth() + 1)}-${pad(endDate.getDate())}`;
-      return { startStr, endStr };
+    function fmtTHB(n) {
+      return '฿' + (Number(n) || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+    function r2(n) { return Math.round((Number(n) || 0) * 100) / 100; }
+    function memberKey(name) { return String(name || '').trim().toLowerCase(); }
+    function isLoanType(t) { return t === 'Member Loan' || t === 'Non-Member Loan'; }
+    function getActiveMonthVal() {
+      const el = document.getElementById('active-month');
+      return el ? el.value : '';
+    }
+
+    // Billing windows run 25th -> 5th, so the 6th..31st of a month belong to NEXT month's window
+    function monthOfDate(dateStr) {
+      const [y, m, d] = String(dateStr || '').split('-').map(Number);
+      if (!y || !m) return '';
+      let yy = y, mm = m;
+      if (d > 5) { mm += 1; if (mm > 12) { mm = 1; yy += 1; } }
+      return `${yy}-${String(mm).padStart(2, '0')}`;
+    }
+
+    function getMemberAccountsByName(name) {
+      return getSortedAccounts().filter(a => memberKey(a.name) === memberKey(name));
+    }
+
+    function getMemberWindowSharePaid(name, activeMonthVal) {
+      let total = 0;
+      transactions.forEach(tx => {
+        if (tx.type === 'Share Contribution' && memberKey(tx.memberName) === memberKey(name) && isDateInBillingWindow(tx.date, activeMonthVal)) {
+          total += tx.amount || 0;
+        }
+      });
+      return total;
+    }
+
+    // One payment per member covers all their accounts: 2,000 is assigned to each account in ID order.
+    function getAccountShareStatus(acc, activeMonthVal) {
+      const mates = getMemberAccountsByName(acc.name);
+      let remaining = getMemberWindowSharePaid(acc.name, activeMonthVal);
+      let paid = 0;
+      for (let i = 0; i < mates.length; i++) {
+        const alloc = Math.min(SHARE_PER_ACCOUNT, remaining);
+        remaining -= alloc;
+        if (mates[i].id === acc.id) {
+          paid = alloc + (i === mates.length - 1 ? remaining : 0);
+          break;
+        }
+      }
+      const settled = paid + 0.005 >= SHARE_PER_ACCOUNT;
+      return { paid, settled, partial: !settled && paid > 0 };
+    }
+
+    // This window's loan installment for an account (principal / term + interest on the remaining balance).
+    // Returns null if the account has no loan due in this window. excludeTx lets an edited repayment be ignored.
+    function getLoanWindowInfo(acc, activeMonthVal, excludeTx) {
+      if (!acc) return null;
+      const { startStr, endStr } = getBillingWindow(activeMonthVal);
+
+      let lastLoan = null;
+      transactions.forEach(t => {
+        if (isLoanType(t.type) && t.accId === acc.id && t !== excludeTx) {
+          if (!lastLoan || String(t.date) >= String(lastLoan.date)) lastLoan = t;
+        }
+      });
+
+      let paid = 0, paidPrincipal = 0, paidInterest = 0;
+      transactions.forEach(t => {
+        if (t === excludeTx) return;
+        if (t.type === 'Loan Repayment' && t.accId === acc.id && t.date >= startStr && t.date <= endStr) {
+          paid += t.amount || 0;
+          paidPrincipal += (t.principalPortion !== undefined ? t.principalPortion : (t.amount || 0));
+          paidInterest += (t.interestPortion !== undefined ? t.interestPortion : 0);
+        }
+      });
+
+      const balanceBefore = (acc.loanBalance || 0) + paidPrincipal;
+      if (balanceBefore <= 0.005) return null;
+      if (lastLoan && lastLoan.date && lastLoan.date > endStr && paid === 0) return null; // loan not taken yet in this window
+
+      const term = Math.min(8, Math.max(1, (lastLoan && lastLoan.termMonths) || acc.loanTermMonths || 4));
+      const rate = acc.loanRate || 0.03;
+      const original = (lastLoan && lastLoan.amount >= balanceBefore - 0.005) ? lastLoan.amount : balanceBefore;
+      const monthlyPrincipal = original / term;
+
+      let principal = Math.min(monthlyPrincipal, balanceBefore);
+      if (balanceBefore - principal < 0.01) principal = balanceBefore; // final installment clears the loan
+      const interest = balanceBefore * rate;
+      const total = r2(principal) + r2(interest);
+      const installmentNo = Math.min(term, Math.max(1, Math.round((original - balanceBefore) / monthlyPrincipal) + 1));
+
+      return {
+        term, rate, original,
+        principal: r2(principal), interest: r2(interest), total: r2(total),
+        paid: r2(paid), paidInterest: r2(paidInterest),
+        remaining: Math.max(0, r2(total - paid)),
+        isPaid: paid + 0.005 >= total,
+        installmentNo, label: `${installmentNo} of ${term}`
+      };
+    }
+
+    // Splits a repayment into interest first, then principal (only principal reduces the loan balance).
+    function splitRepayment(acc, amount, dateStr, excludeTx) {
+      const balance = acc.loanBalance || 0;
+      const info = getLoanWindowInfo(acc, monthOfDate(dateStr), excludeTx);
+      const interestLeft = info
+        ? Math.max(0, info.interest - info.paidInterest)
+        : balance * (acc.loanRate || 0.03);
+      const interest = Math.min(amount, interestLeft);
+      const principal = Math.min(r2(amount - interest), balance);
+      return { interestPortion: r2(interest), principalPortion: r2(principal) };
+    }
+
+    function computeCollection(activeMonthVal) {
+      const list = getSortedAccounts();
+      const c = { accounts: list.length, shareCollectable: 0, shareCollected: 0, loanCollectable: 0, loanCollected: 0, loanCount: 0 };
+      list.forEach(acc => {
+        c.shareCollectable += SHARE_PER_ACCOUNT;
+        c.shareCollected += Math.min(getAccountShareStatus(acc, activeMonthVal).paid, SHARE_PER_ACCOUNT);
+        const info = getLoanWindowInfo(acc, activeMonthVal);
+        if (info) {
+          c.loanCount += 1;
+          c.loanCollectable += info.total;
+          c.loanCollected += Math.min(info.paid, info.total);
+        }
+      });
+      c.grandCollectable = c.shareCollectable + c.loanCollectable;
+      c.grandCollected = c.shareCollected + c.loanCollected;
+      return c;
+    }
+
+    function fillCollectionCards(activeMonthVal) {
+      const c = computeCollection(activeMonthVal);
+      const set = (id, text) => { const el = document.getElementById(id); if (el) el.innerText = text; };
+      ['sum', 'ntc'].forEach(p => {
+        set(`${p}-share`, fmtTHB(c.shareCollectable));
+        set(`${p}-share-sub`, `${c.accounts} account${c.accounts === 1 ? '' : 's'} × ${fmtTHB(SHARE_PER_ACCOUNT)} • Collected ${fmtTHB(c.shareCollected)}`);
+        set(`${p}-loan`, fmtTHB(c.loanCollectable));
+        set(`${p}-loan-sub`, `${c.loanCount} loan${c.loanCount === 1 ? '' : 's'} due this month • Collected ${fmtTHB(c.loanCollected)}`);
+        set(`${p}-grand`, fmtTHB(c.grandCollectable));
+        set(`${p}-grand-sub`, `Collected ${fmtTHB(c.grandCollected)} • Still to collect ${fmtTHB(Math.max(0, c.grandCollectable - c.grandCollected))}`);
+      });
+    }
+
+    function getBillingWindow(activeMonthStr) {
+      if (!activeMonthStr) activeMonthStr = '2026-11';
+      const [y, m] = activeMonthStr.split('-').map(Number);
+      const pad = n => String(n).padStart(2, '0');
+      const pm = m === 1 ? 12 : m - 1;
+      const py = m === 1 ? y - 1 : y;
+      // plain text dates (no timezone conversion): 25th of previous month -> 5th of active month
+      return { startStr: `${py}-${pad(pm)}-25`, endStr: `${y}-${pad(m)}-05` };
     }
 
     function isDateInBillingWindow(dateStr, activeMonthStr) {
       if (!dateStr || !activeMonthStr) return false;
-      const cleanDate = String(dateStr).slice(0, 10);
       const { startStr, endStr } = getBillingWindow(activeMonthStr);
-      return cleanDate >= startStr && cleanDate <= endStr;
-    }
-
-    function getMonthlyInstallment(acc) {
-      const bal = Number(acc.loanBalance) || 0;
-      if (bal <= 0) {
-        return { terms: 0, principalDue: 0, interestDue: 0, totalDue: 0 };
-      }
-      const terms = Math.min(8, Math.max(1, Number(acc.loanTermMonths) || 4));
-      const principalDue = bal / terms;
-      const interestDue = bal * (Number(acc.loanRate) || 0.03);
-      return {
-        terms,
-        principalDue,
-        interestDue,
-        totalDue: principalDue + interestDue
-      };
+      return dateStr >= startStr && dateStr <= endStr;
     }
 
     function recomputeAccountSharesFromTransactions() {
@@ -980,8 +1120,8 @@
         if (tx.type === 'Share Contribution' && tx.memberName) {
           const memberAccs = Object.values(accounts).filter(a => a.name && a.name.trim().toLowerCase() === tx.memberName.trim().toLowerCase());
           if (memberAccs.length > 0) {
-            const sharePerAcc = (Number(tx.amount) || 0) / memberAccs.length;
-            memberAccs.forEach(acc => { acc.shares = (Number(acc.shares) || 0) + sharePerAcc; });
+            const sharePerAcc = tx.amount / memberAccs.length;
+            memberAccs.forEach(acc => { acc.shares = (acc.shares || 0) + sharePerAcc; });
           }
         }
       });
@@ -1019,7 +1159,7 @@
       tbody.innerHTML = '';
 
       const uniqueNames = getUniqueMemberNames();
-      if (badge) badge.textContent = `${uniqueNames.length} Members`;
+      if (badge) badge.innerText = `${uniqueNames.length} Members`;
 
       if (uniqueNames.length === 0) {
         tbody.innerHTML = '<tr><td colspan="6" class="p-4 text-center text-slate-500">No members registered yet.</td></tr>';
@@ -1028,25 +1168,23 @@
 
       uniqueNames.forEach((name, idx) => {
         const memberAccs = Object.values(accounts).filter(a => a.name && a.name.trim().toLowerCase() === name.toLowerCase());
-        const totalShares = memberAccs.reduce((sum, a) => sum + (Number(a.shares) || 0), 0);
-        const activeLoans = memberAccs.filter(a => (Number(a.loanBalance) || 0) > 0);
-        const safeName = escapeHtml(name);
-        const jsName = name.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+        const totalShares = memberAccs.reduce((sum, a) => sum + (a.shares || 0), 0);
+        const activeLoans = memberAccs.filter(a => (a.loanBalance || 0) > 0);
 
         tbody.innerHTML += `
           <tr class="hover:bg-slate-800/30 transition">
             <td class="p-3 font-semibold text-slate-500">${idx + 1}.</td>
-            <td class="p-3 font-bold text-indigo-400 cursor-pointer hover:underline" onclick="openMemberModal('${jsName}')">${safeName}</td>
+            <td class="p-3 font-bold text-indigo-400 cursor-pointer hover:underline" onclick="openMemberModal('${name}')">${name}</td>
             <td class="p-3"><span class="px-2 py-0.5 text-xs font-medium bg-slate-800 rounded border border-slate-700 text-slate-200">${memberAccs.length} Account(s)</span></td>
             <td class="p-3 font-semibold text-emerald-400">฿${totalShares.toLocaleString(undefined, {minimumFractionDigits: 2})}</td>
             <td class="p-3">
-              ${activeLoans.length > 0 ?
-                `<span class="px-2 py-0.5 text-xs font-semibold rounded-full bg-amber-500/10 text-amber-400 border border-amber-500/20">${activeLoans.length} Active Loan(s)</span>` :
+              ${activeLoans.length > 0 ? 
+                `<span class="px-2 py-0.5 text-xs font-semibold rounded-full bg-amber-500/10 text-amber-400 border border-amber-500/20">${activeLoans.length} Active Loan(s)</span>` : 
                 `<span class="px-2 py-0.5 text-xs font-semibold rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">No Active Loans</span>`}
             </td>
             <td class="p-3 text-right space-x-2">
-              <button onclick="openMemberModal('${jsName}')" class="bg-indigo-600/80 hover:bg-indigo-500 text-white text-xs px-2.5 py-1 rounded-lg transition">View Details</button>
-              <button onclick="editEntireMemberName('${jsName}')" class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs px-2.5 py-1 rounded-lg transition border border-slate-700">Edit Name</button>
+              <button onclick="openMemberModal('${name}')" class="bg-indigo-600/80 hover:bg-indigo-500 text-white text-xs px-2.5 py-1 rounded-lg transition">View Details</button>
+              <button onclick="editEntireMemberName('${name}')" class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs px-2.5 py-1 rounded-lg transition border border-slate-700">Edit Name</button>
             </td>
           </tr>
         `;
@@ -1065,39 +1203,38 @@
       if (!modal) return;
 
       const memberAccs = Object.values(accounts).filter(a => a.name && a.name.trim().toLowerCase() === memberName.toLowerCase());
-      const jsName = memberName.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
-
-      nameEl.textContent = memberName;
-      subEl.textContent = `${memberAccs.length} registered account(s) under this member`;
-      editBtn.setAttribute('onclick', `editEntireMemberName('${jsName}')`);
+      
+      nameEl.innerText = memberName;
+      subEl.innerText = `${memberAccs.length} registered account(s) under this member`;
+      editBtn.setAttribute('onclick', `editEntireMemberName('${memberName}')`);
 
       accListEl.innerHTML = '';
       memberAccs.forEach(acc => {
         accListEl.innerHTML += `
           <div class="bg-slate-950/60 p-3 rounded-xl border border-slate-800 flex justify-between items-center text-xs">
             <div>
-              <span class="font-bold text-white">${escapeHtml(acc.id)}</span>
-              <span class="text-slate-400 ml-2">(Monthly Share: ฿${(Number(acc.monthlyShareDue) || 2000).toLocaleString()})</span>
+              <span class="font-bold text-white">${acc.id}</span>
+              <span class="text-slate-400 ml-2">(Monthly Share: ฿${SHARE_PER_ACCOUNT.toLocaleString()})</span>
             </div>
-            <span class="font-semibold text-emerald-400">Accumulated Shares: ฿${(Number(acc.shares) || 0).toLocaleString(undefined, {minimumFractionDigits: 2})}</span>
+            <span class="font-semibold text-emerald-400">Accumulated Shares: ฿${(acc.shares || 0).toLocaleString(undefined, {minimumFractionDigits: 2})}</span>
           </div>
         `;
       });
 
       loansListEl.innerHTML = '';
-      const loanAccs = memberAccs.filter(a => (Number(a.loanBalance) || 0) > 0);
-      if (loanAccs.length === 0) {
+      const modalMonth = getActiveMonthVal();
+      const loanRows = memberAccs.map(a => ({ acc: a, info: getLoanWindowInfo(a, modalMonth) })).filter(x => x.info);
+      if (loanRows.length === 0) {
         loansListEl.innerHTML = `<div class="text-xs text-slate-500 italic">No active loan balances for this member.</div>`;
       } else {
-        loanAccs.forEach(acc => {
-          const { totalDue } = getMonthlyInstallment(acc);
+        loanRows.forEach(({ acc, info }) => {
           loansListEl.innerHTML += `
             <div class="bg-slate-950/60 p-3 rounded-xl border border-slate-800 flex justify-between items-center text-xs">
               <div>
-                <span class="font-bold text-amber-400">${escapeHtml(acc.id)}</span>
-                <span class="text-slate-400 ml-2">Principal Bal: ฿${(Number(acc.loanBalance) || 0).toLocaleString()}</span>
+                <span class="font-bold text-amber-400">${acc.id}</span>
+                <span class="text-slate-400 ml-2">Principal Bal: ${fmtTHB(acc.loanBalance || 0)} • Installment ${info.label}</span>
               </div>
-              <span class="font-semibold text-indigo-400">Monthly Installment Due: ฿${totalDue.toFixed(2)}</span>
+              <span class="font-semibold text-indigo-400">Monthly Due: ${fmtTHB(info.total)}</span>
             </div>
           `;
         });
@@ -1108,7 +1245,7 @@
       transactions.forEach(tx => {
         if (tx.type === 'Share Contribution' && tx.memberName && tx.memberName.trim().toLowerCase() === memberName.toLowerCase()) {
           if (tx.date) {
-            paidShareMonths.add(String(tx.date).substring(0, 7));
+            paidShareMonths.add(tx.date.substring(0, 7));
           }
         }
       });
@@ -1121,7 +1258,7 @@
           const monthLabel = new Date(y, m - 1, 1).toLocaleString('default', { month: 'short', year: 'numeric' });
           shareMonthsEl.innerHTML += `
             <span class="px-2.5 py-1 text-xs font-semibold rounded-lg bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 flex items-center gap-1">
-              <span>✅</span> ${escapeHtml(monthLabel)}
+              <span>✅</span> ${monthLabel}
             </span>
           `;
         });
@@ -1141,14 +1278,14 @@
         e.preventDefault();
         const nameInput = document.getElementById('member-name');
         const countInput = document.getElementById('member-acc-count');
-
+        
         if (!nameInput || !countInput) return;
         const fullName = nameInput.value.trim();
-        const count = parseInt(countInput.value, 10) || 1;
+        const count = parseInt(countInput.value) || 1;
 
-        const firstName = fullName.split(' ')[0].replace(/[^a-zA-Z0-9]/g, '') || fullName.replace(/[^a-zA-Z0-9]/g, '');
+        const firstName = fullName.split(' ')[0].replace(/[^a-zA-Z]/g, '') || fullName.split(' ')[0];
         const existingMemberAccounts = Object.values(accounts).filter(a => a.name && a.name.toLowerCase() === fullName.toLowerCase());
-
+        
         if (existingMemberAccounts.length + count > 5) {
           alert(`Cannot add ${count} account(s). Maximum of 5 accounts per member limit reached.`);
           return;
@@ -1156,13 +1293,9 @@
 
         const createdIds = [];
         for (let i = 0; i < count; i++) {
-          const seqNum = existingMemberAccounts.length + i + 1;
-          let accId = `${firstName}-${seqNum}`;
-          let suffix = 2;
-          while (accounts[accId]) {
-            accId = `${firstName}-${seqNum}-${suffix}`;
-            suffix += 1;
-          }
+          let seqNum = existingMemberAccounts.length + i + 1;
+          while (accounts[`${firstName}-${seqNum}`]) seqNum++; // never overwrite an existing Member ID
+          const accId = `${firstName}-${seqNum}`;
 
           accounts[accId] = {
             id: accId,
@@ -1190,51 +1323,86 @@
       const acc = accounts[accId];
       if (!acc) return;
 
-      const newAccId = prompt(`Edit Account ID for ${acc.name}:`, acc.id);
+      const newAccId = prompt(`Member ID for ${acc.name} (e.g. Krystal-1):`, acc.id);
       if (newAccId === null) return;
       const trimmedId = newAccId.trim();
-
       if (!trimmedId) {
-        alert("Account ID cannot be empty.");
+        alert("Member ID cannot be empty.");
         return;
       }
 
-      const newName = prompt(`Update Name for Member (${trimmedId}):`, acc.name);
+      const newName = prompt(`Member Full Name (applies to ALL accounts of this member):`, acc.name);
       if (newName === null) return;
-
-      const newSharesStr = prompt(`Update Accumulated Shares (THB) for (${trimmedId}):`, acc.shares);
-      if (newSharesStr === null) return;
-
-      const newShares = parseFloat(newSharesStr);
+      const cleanName = newName.trim().replace(/\s+/g, ' ');
 
       if (trimmedId !== accId) {
         if (accounts[trimmedId]) {
-          alert(`Error: Account ID "${trimmedId}" already exists. Please choose a unique ID.`);
+          alert(`Error: Member ID "${trimmedId}" already exists. Please choose a unique ID.`);
           return;
         }
-
         accounts[trimmedId] = { ...acc, id: trimmedId };
         delete accounts[accId];
-
         transactions.forEach(tx => {
-          if (tx.accId === accId) {
-            tx.accId = trimmedId;
-          }
+          if (tx.accId === accId) tx.accId = trimmedId;
         });
       }
 
-      const targetAcc = accounts[trimmedId] || acc;
-      if (newName.trim() !== '') targetAcc.name = newName.trim();
-      if (!isNaN(newShares) && newShares >= 0) targetAcc.shares = newShares;
+      const oldName = acc.name;
+      if (cleanName && cleanName !== oldName) {
+        Object.values(accounts).forEach(a => {
+          if (memberKey(a.name) === memberKey(oldName)) a.name = cleanName;
+        });
+        transactions.forEach(tx => {
+          if (memberKey(tx.memberName) === memberKey(oldName)) tx.memberName = cleanName;
+        });
+      }
 
+      recomputeAccountSharesFromTransactions();
       saveData();
       refreshAllViews();
-      showToast(`Account ID & details updated.`);
+      showToast(`Member ID & name updated.`);
+    }
+
+    // Delete an account added by mistake
+    function deleteAccount(accId) {
+      const acc = accounts[accId];
+      if (!acc) return;
+
+      if ((acc.loanBalance || 0) > 0.005) {
+        alert(`${accId} still has an active loan balance of ${fmtTHB(acc.loanBalance)}.\n\nIf the loan was entered by mistake, delete that loan (and its repayments) in Transaction Logs first, then delete the account.`);
+        return;
+      }
+
+      const linkedTxs = transactions.filter(tx => tx.accId === accId); // loans & repayments recorded on this account
+      const mates = Object.values(accounts).filter(a => a.id !== accId && memberKey(a.name) === memberKey(acc.name));
+      const sharePaid = transactions
+        .filter(tx => tx.type === 'Share Contribution' && memberKey(tx.memberName) === memberKey(acc.name))
+        .reduce((sum, tx) => sum + (tx.amount || 0), 0);
+
+      let msg = `Delete account ${accId} (${acc.name})?`;
+      if (linkedTxs.length > 0) {
+        msg += `\n\n• ${linkedTxs.length} loan/repayment record(s) on this account will also be deleted.`;
+      }
+      if (mates.length > 0) {
+        msg += `\n\n• ${acc.name} will have ${mates.length} account(s) left, so their monthly share becomes ${fmtTHB(mates.length * SHARE_PER_ACCOUNT)}.`;
+      } else if (sharePaid > 0) {
+        msg += `\n\n• This is the member's only account. Their ${fmtTHB(sharePaid)} of recorded share payments stay in the Transaction Logs (the cash was received). Delete them there too if they were also a mistake.`;
+      }
+      msg += `\n\nThis cannot be undone.`;
+      if (!confirm(msg)) return;
+
+      transactions = transactions.filter(tx => tx.accId !== accId);
+      delete accounts[accId];
+      recomputeAccountSharesFromTransactions();
+      saveData();
+      refreshAllViews();
+      showToast(`Account ${accId} deleted.`);
     }
 
     function toggleTxFields() {
       const typeEl = document.getElementById('tx-type');
       if (!typeEl) return;
+      updateFormDropdowns();
       const type = typeEl.value;
       const containerMember = document.getElementById('container-member-select');
       const containerAccount = document.getElementById('container-account-select');
@@ -1250,7 +1418,7 @@
         if (containerAccount) containerAccount.classList.remove('hidden');
       }
 
-      if (type === 'Member Loan' || type === 'Non-Member Loan') {
+      if (isLoanType(type)) {
         if (loanTermContainer) loanTermContainer.classList.remove('hidden');
       } else {
         if (loanTermContainer) loanTermContainer.classList.add('hidden');
@@ -1261,8 +1429,10 @@
       } else {
         if (guarantorContainer) guarantorContainer.classList.add('hidden');
       }
+      refreshTxNote();
     }
 
+    // Share = number of the member's accounts x 2,000
     function autoCalculateShareAmount() {
       const typeEl = document.getElementById('tx-type');
       if (!typeEl || typeEl.value !== 'Share Contribution') return;
@@ -1272,16 +1442,64 @@
       if (!memberSelect || !amountInput) return;
 
       const selectedMember = memberSelect.value;
-      if (!selectedMember) return;
+      if (!selectedMember) { refreshTxNote(); return; }
 
-      const memberAccounts = Object.values(accounts).filter(
-        a => a.name && a.name.trim().toLowerCase() === selectedMember.toLowerCase()
-      );
-      const totalShare = memberAccounts.reduce(
-        (sum, acc) => sum + (Number(acc.monthlyShareDue) || 2000),
-        0
-      );
-      amountInput.value = totalShare;
+      amountInput.value = getMemberAccountsByName(selectedMember).length * SHARE_PER_ACCOUNT;
+      refreshTxNote();
+    }
+
+    // Loan repayment: picking a Member ID fills in this month's installment
+    function onTxAccountChange() {
+      const typeEl = document.getElementById('tx-type');
+      const accSelect = document.getElementById('tx-account');
+      const amountInput = document.getElementById('tx-amount');
+      if (typeEl && typeEl.value === 'Loan Repayment' && accSelect && amountInput) {
+        const info = getLoanWindowInfo(accounts[accSelect.value], getActiveMonthVal());
+        if (info) amountInput.value = info.remaining > 0 ? info.remaining.toFixed(2) : '';
+      }
+      refreshTxNote();
+    }
+
+    function refreshTxNote() {
+      const noteEl = document.getElementById('tx-note');
+      const typeEl = document.getElementById('tx-type');
+      if (!noteEl || !typeEl) return;
+      const type = typeEl.value;
+      const M = getActiveMonthVal();
+      let txt = '';
+
+      if (type === 'Share Contribution') {
+        const name = (document.getElementById('tx-member') || {}).value;
+        if (name) {
+          const mates = getMemberAccountsByName(name);
+          const paid = getMemberWindowSharePaid(name, M);
+          txt = `Member ID${mates.length > 1 ? 's' : ''}: ${mates.map(a => a.id).join(', ')} • ${mates.length} account${mates.length > 1 ? 's' : ''} × ${fmtTHB(SHARE_PER_ACCOUNT)} = ${fmtTHB(mates.length * SHARE_PER_ACCOUNT)}`;
+          if (paid > 0) txt += ` • Already paid this window: ${fmtTHB(paid)}`;
+        }
+      } else if (type === 'Loan Repayment') {
+        const acc = accounts[(document.getElementById('tx-account') || {}).value];
+        if (acc) {
+          const info = getLoanWindowInfo(acc, M);
+          txt = info
+            ? `${acc.id} • Installment ${info.label} • Principal ${fmtTHB(info.principal)} + Interest ${fmtTHB(info.interest)} = ${fmtTHB(info.total)} due this month` +
+              (info.paid > 0 ? ` • Paid ${fmtTHB(info.paid)} • Remaining ${fmtTHB(info.remaining)}` : '')
+            : `${acc.id} has no loan installment due in this window.`;
+        }
+      } else if (isLoanType(type)) {
+        const P = parseFloat((document.getElementById('tx-amount') || {}).value) || 0;
+        const term = Math.min(8, Math.max(1, parseInt((document.getElementById('tx-loan-term') || {}).value) || 1));
+        const rate = type === 'Non-Member Loan' ? 0.05 : 0.03;
+        if (P > 0) {
+          let bal = P;
+          const parts = [];
+          for (let i = 1; i <= term; i++) {
+            parts.push(`Mo ${i}: ${fmtTHB(P / term + bal * rate)}`);
+            bal -= P / term;
+          }
+          txt = `Monthly payments (${rate * 100}% on remaining balance) → ${parts.join(' • ')}`;
+        }
+      }
+      noteEl.textContent = txt;
     }
 
     const txForm = document.getElementById('tx-form');
@@ -1295,12 +1513,12 @@
         const guarantorEl = document.getElementById('tx-guarantor');
         const termEl = document.getElementById('tx-loan-term');
 
-        const editIndex = editIndexInput ? parseInt(editIndexInput.value, 10) : -1;
+        const editIndex = editIndexInput ? parseInt(editIndexInput.value) : -1;
         const type = typeEl ? typeEl.value : '';
         const amount = amountEl ? parseFloat(amountEl.value) : 0;
         const date = dateEl ? dateEl.value : '';
         const guarantor = guarantorEl ? guarantorEl.value : '';
-        const termMonths = termEl ? (parseInt(termEl.value, 10) || 4) : 4;
+        const termMonths = termEl ? (parseInt(termEl.value) || 4) : 4;
 
         if (editIndex >= 0 && transactions[editIndex]) {
           reverseTransactionEffects(transactions[editIndex]);
@@ -1323,8 +1541,8 @@
             alert('Please select a valid account.');
             return;
           }
-
-          if ((type === 'Member Loan' || type === 'Non-Member Loan') && (Number(accounts[accId].loanBalance) || 0) > 0 && editIndex < 0) {
+          
+          if ((type === 'Member Loan' || type === 'Non-Member Loan') && accounts[accId].loanBalance > 0 && editIndex < 0) {
             alert(`Error: Account ${accId} already has an active loan balance.`);
             if (editIndex >= 0) applyTransactionEffects(transactions[editIndex]);
             return;
@@ -1348,7 +1566,17 @@
           if (accId && accounts[accId]) accounts[accId].loanRate = 0.03;
         }
 
-        const newTx = { accId, memberName, type, amount, date, guarantor, termMonths };
+        let split = {};
+        if (type === 'Loan Repayment') {
+          const repayAcc = accounts[accId];
+          if (editIndex < 0 && !(repayAcc.loanBalance > 0)) {
+            alert(`Account ${accId} has no active loan to repay.`);
+            return;
+          }
+          split = splitRepayment(repayAcc, amount, date, editIndex >= 0 ? transactions[editIndex] : null);
+        }
+
+        const newTx = { accId, memberName, type, amount, date, guarantor, termMonths, ...split };
 
         if (editIndex >= 0) {
           transactions[editIndex] = newTx;
@@ -1366,14 +1594,19 @@
       });
     }
 
+    // Only the principal part of a repayment lowers the loan balance (older entries had no split: whole amount)
+    function repaymentPrincipal(tx) {
+      return tx.principalPortion !== undefined ? tx.principalPortion : tx.amount;
+    }
+
     function applyTransactionEffects(tx) {
       if (tx.accId && accounts[tx.accId]) {
         const acc = accounts[tx.accId];
-        if (tx.type === 'Member Loan' || tx.type === 'Non-Member Loan') {
-          acc.loanBalance = (Number(acc.loanBalance) || 0) + (Number(tx.amount) || 0);
-          acc.loanTermMonths = Math.min(8, Math.max(1, parseInt(tx.termMonths, 10) || 4));
+        if (isLoanType(tx.type)) {
+          acc.loanBalance = (acc.loanBalance || 0) + tx.amount;
+          acc.loanTermMonths = Math.min(8, Math.max(1, tx.termMonths || 4));
         } else if (tx.type === 'Loan Repayment') {
-          acc.loanBalance = Math.max(0, (Number(acc.loanBalance) || 0) - (Number(tx.amount) || 0));
+          acc.loanBalance = Math.max(0, (acc.loanBalance || 0) - repaymentPrincipal(tx));
         }
       }
     }
@@ -1381,10 +1614,10 @@
     function reverseTransactionEffects(tx) {
       if (tx.accId && accounts[tx.accId]) {
         const acc = accounts[tx.accId];
-        if (tx.type === 'Member Loan' || tx.type === 'Non-Member Loan') {
-          acc.loanBalance = Math.max(0, (Number(acc.loanBalance) || 0) - (Number(tx.amount) || 0));
+        if (isLoanType(tx.type)) {
+          acc.loanBalance = Math.max(0, (acc.loanBalance || 0) - tx.amount);
         } else if (tx.type === 'Loan Repayment') {
-          acc.loanBalance = (Number(acc.loanBalance) || 0) + (Number(tx.amount) || 0);
+          acc.loanBalance = (acc.loanBalance || 0) + repaymentPrincipal(tx);
         }
       }
     }
@@ -1395,19 +1628,19 @@
 
       const editIndexInput = document.getElementById('edit-tx-index');
       if (editIndexInput) editIndexInput.value = index;
-
+      
       const typeEl = document.getElementById('tx-type');
       if (typeEl) typeEl.value = tx.type;
-
+      
       const amountEl = document.getElementById('tx-amount');
       if (amountEl) amountEl.value = tx.amount;
-
+      
       const dateEl = document.getElementById('tx-date');
       if (dateEl) dateEl.value = tx.date;
-
+      
       const guarantorEl = document.getElementById('tx-guarantor');
       if (guarantorEl) guarantorEl.value = tx.guarantor || '';
-
+      
       const termEl = document.getElementById('tx-loan-term');
       if (termEl) termEl.value = tx.termMonths || 4;
 
@@ -1418,15 +1651,22 @@
         if (memberEl) memberEl.value = tx.memberName || '';
       } else {
         const accEl = document.getElementById('tx-account');
-        if (accEl) accEl.value = tx.accId || '';
+        if (accEl) {
+          if (tx.accId && ![...accEl.options].some(o => o.value === tx.accId)) {
+            accEl.innerHTML += `<option value="${tx.accId}">${tx.accId}</option>`;
+          }
+          accEl.value = tx.accId || '';
+        }
       }
+      if (amountEl) amountEl.value = tx.amount;
+      refreshTxNote();
 
       const titleEl = document.getElementById('tx-form-title');
-      if (titleEl) titleEl.textContent = `Edit Transaction #${index + 1}`;
-
+      if (titleEl) titleEl.innerText = `Edit Transaction #${index + 1}`;
+      
       const submitBtn = document.getElementById('tx-submit-btn');
-      if (submitBtn) submitBtn.textContent = 'Update Transaction';
-
+      if (submitBtn) submitBtn.innerText = 'Update Transaction';
+      
       const cancelBtn = document.getElementById('tx-cancel-edit-btn');
       if (cancelBtn) cancelBtn.classList.remove('hidden');
 
@@ -1451,22 +1691,18 @@
     function cancelTxEdit() {
       const editIndexInput = document.getElementById('edit-tx-index');
       if (editIndexInput) editIndexInput.value = "-1";
-
+      
       const form = document.getElementById('tx-form');
       if (form) form.reset();
-
-      const todayStr = new Date().toISOString().split('T')[0];
-      const dateEl = document.getElementById('tx-date');
-      if (dateEl) dateEl.value = todayStr;
-
+      
       toggleTxFields();
-
+      
       const titleEl = document.getElementById('tx-form-title');
-      if (titleEl) titleEl.textContent = 'Record Transaction';
-
+      if (titleEl) titleEl.innerText = 'Record Transaction';
+      
       const submitBtn = document.getElementById('tx-submit-btn');
-      if (submitBtn) submitBtn.textContent = 'Submit Transaction';
-
+      if (submitBtn) submitBtn.innerText = 'Submit Transaction';
+      
       const cancelBtn = document.getElementById('tx-cancel-edit-btn');
       if (cancelBtn) cancelBtn.classList.add('hidden');
     }
@@ -1480,21 +1716,20 @@
       let totalActiveLoans = 0;
 
       Object.values(accounts).forEach(acc => {
-        totalAccumulatedShares += (Number(acc.shares) || 0);
-        totalActiveLoans += (Number(acc.loanBalance) || 0);
+        totalAccumulatedShares += (acc.shares || 0);
+        totalActiveLoans += (acc.loanBalance || 0);
       });
 
       const activeMonthInput = document.getElementById('active-month');
-      const activeMonthVal = activeMonthInput ? activeMonthInput.value : '2026-10';
+      const activeMonthVal = activeMonthInput ? activeMonthInput.value : '2026-11';
       const { startStr, endStr } = getBillingWindow(activeMonthVal);
 
       transactions.forEach(tx => {
-        const cleanDate = String(tx.date || '').slice(0, 10);
-        if (!activeMonthVal || (cleanDate >= startStr && cleanDate <= endStr)) {
+        if (!activeMonthVal || (tx.date >= startStr && tx.date <= endStr)) {
           if (tx.type === 'Share Contribution' || tx.type === 'Loan Repayment' || tx.type === 'Late Fee') {
-            monthlyInflow += (Number(tx.amount) || 0);
+            monthlyInflow += tx.amount;
           } else if (tx.type === 'Member Loan' || tx.type === 'Non-Member Loan') {
-            monthlyOutflow += (Number(tx.amount) || 0);
+            monthlyOutflow += tx.amount;
           }
         }
       });
@@ -1503,12 +1738,11 @@
       let beginningBalance = 0;
       if (activeMonthVal) {
         transactions.forEach(tx => {
-          const cleanDate = String(tx.date || '').slice(0, 10);
-          if (cleanDate && cleanDate < startStr) {
+          if (tx.date && tx.date < startStr) {
             if (tx.type === 'Share Contribution' || tx.type === 'Loan Repayment' || tx.type === 'Late Fee') {
-              beginningBalance += (Number(tx.amount) || 0);
+              beginningBalance += tx.amount;
             } else if (tx.type === 'Member Loan' || tx.type === 'Non-Member Loan') {
-              beginningBalance -= (Number(tx.amount) || 0);
+              beginningBalance -= tx.amount;
             }
           }
         });
@@ -1518,7 +1752,7 @@
 
       const safeSetText = (id, text) => {
         const el = document.getElementById(id);
-        if (el) el.textContent = text;
+        if (el) el.innerText = text;
       };
 
       safeSetText('dash-inflow', `฿${monthlyInflow.toLocaleString(undefined, {minimumFractionDigits: 2})}`);
@@ -1526,7 +1760,7 @@
       safeSetText('dash-outflow', `฿${monthlyOutflow.toLocaleString(undefined, {minimumFractionDigits: 2})}`);
       safeSetText('dash-total-shares', `฿${totalAccumulatedShares.toLocaleString()}`);
       safeSetText('dash-total-loans', `฿${totalActiveLoans.toLocaleString()}`);
-
+      
       const netFlow = monthlyInflow - monthlyOutflow;
       safeSetText('dash-net-flow', `฿${netFlow.toLocaleString(undefined, {minimumFractionDigits: 2})}`);
       safeSetText('dash-acc-count', Object.keys(accounts).length);
@@ -1550,28 +1784,28 @@
       if (!varianceEl || !statusText) return;
 
       if (isNaN(bankInput)) {
-        varianceEl.textContent = '฿0.00';
+        varianceEl.innerText = '฿0.00';
         varianceEl.className = 'text-lg font-bold text-white mt-1';
-        statusText.textContent = 'Enter bank statement balance';
+        statusText.innerText = 'Enter bank statement balance';
         statusText.className = 'text-[10px] text-slate-500 mt-0.5';
         return;
       }
 
       const variance = bankInput - endingBalance;
-      varianceEl.textContent = `฿${variance.toLocaleString(undefined, {minimumFractionDigits: 2})}`;
+      varianceEl.innerText = `฿${variance.toLocaleString(undefined, {minimumFractionDigits: 2})}`;
 
       if (Math.abs(variance) < 0.01) {
         varianceEl.className = 'text-lg font-bold text-emerald-400 mt-1';
-        statusText.textContent = '✅ Balanced perfectly with bank';
+        statusText.innerText = '✅ Balanced perfectly with bank';
         statusText.className = 'text-[10px] text-emerald-400 mt-0.5 font-semibold';
       } else if (variance > 0) {
         varianceEl.className = 'text-lg font-bold text-amber-400 mt-1';
         statusText.className = 'text-[10px] text-amber-400 mt-0.5 font-semibold';
-        statusText.textContent = `Bank is higher by ฿${variance.toFixed(2)}`;
+        statusText.innerText = `Bank is higher by ฿${variance.toFixed(2)}`;
       } else {
         varianceEl.className = 'text-lg font-bold text-rose-400 mt-1';
         statusText.className = 'text-[10px] text-rose-400 mt-0.5 font-semibold';
-        statusText.textContent = `Bank is lower by ฿${Math.abs(variance).toFixed(2)}`;
+        statusText.innerText = `Bank is lower by ฿${Math.abs(variance).toFixed(2)}`;
       }
     }
 
@@ -1586,23 +1820,16 @@
       const { startStr, endStr } = getBillingWindow(activeMonthVal);
       let beginningBalance = 0;
       transactions.forEach(tx => {
-        const cleanDate = String(tx.date || '').slice(0, 10);
-        if (cleanDate && cleanDate < startStr) {
+        if (tx.date && tx.date < startStr) {
           if (tx.type === 'Share Contribution' || tx.type === 'Loan Repayment' || tx.type === 'Late Fee') {
-            beginningBalance += (Number(tx.amount) || 0);
+            beginningBalance += tx.amount;
           } else if (tx.type === 'Member Loan' || tx.type === 'Non-Member Loan') {
-            beginningBalance -= (Number(tx.amount) || 0);
+            beginningBalance -= tx.amount;
           }
         }
       });
 
-      const windowTxs = transactions
-        .filter(tx => {
-          const cleanDate = String(tx.date || '').slice(0, 10);
-          return cleanDate >= startStr && cleanDate <= endStr;
-        })
-        .sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')));
-
+      const windowTxs = transactions.filter(tx => tx.date >= startStr && tx.date <= endStr).sort((a,b) => a.date.localeCompare(b.date));
       let totalInflow = 0;
       let totalOutflow = 0;
 
@@ -1614,13 +1841,12 @@
       csvContent += `"${startStr}","SYSTEM","Beginning Balance","${beginningBalance.toFixed(2)}","0.00","Carried over from prior billing window"\n`;
 
       windowTxs.forEach(tx => {
-        const amt = Number(tx.amount) || 0;
         const isInflow = (tx.type === 'Share Contribution' || tx.type === 'Loan Repayment' || tx.type === 'Late Fee');
-        const inAmt = isInflow ? amt.toFixed(2) : "0.00";
-        const outAmt = !isInflow ? amt.toFixed(2) : "0.00";
-
-        if (isInflow) totalInflow += amt;
-        else totalOutflow += amt;
+        const inAmt = isInflow ? tx.amount.toFixed(2) : "0.00";
+        const outAmt = !isInflow ? tx.amount.toFixed(2) : "0.00";
+        
+        if (isInflow) totalInflow += tx.amount;
+        else totalOutflow += tx.amount;
 
         const label = tx.memberName || tx.accId || '';
         const notes = tx.guarantor ? `Guarantor: ${tx.guarantor}` : (tx.type);
@@ -1657,138 +1883,82 @@
       }
 
       list.forEach((acc, index) => {
-        const safeId = escapeHtml(acc.id);
-        const safeName = escapeHtml(acc.name);
-        const jsId = String(acc.id || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
-        const jsName = String(acc.name || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
-
         tbody.innerHTML += `
           <tr class="hover:bg-slate-800/30 transition">
             <td class="p-3 font-semibold text-slate-500">${index + 1}.</td>
-            <td class="p-3 font-bold text-white">${safeId}</td>
-            <td class="p-3 font-medium text-indigo-400 cursor-pointer hover:underline" onclick="openMemberModal('${jsName}')">${safeName}</td>
-            <td class="p-3 font-semibold text-emerald-400">฿${(Number(acc.shares) || 0).toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td>
+            <td class="p-3 font-bold text-white">${acc.id}</td>
+            <td class="p-3 font-medium text-indigo-400 cursor-pointer hover:underline" onclick="openMemberModal('${acc.name}')">${acc.name}</td>
+            <td class="p-3 font-semibold text-emerald-400">฿${(acc.shares || 0).toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td>
             <td class="p-3">
               <span class="px-2 py-0.5 text-xs font-semibold rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">Active</span>
             </td>
             <td class="p-3 text-right">
-              <button onclick="editMemberInfo('${jsId}')" class="bg-indigo-600/80 hover:bg-indigo-500 text-white text-xs px-2.5 py-1 rounded-lg transition border border-indigo-500/30">Edit ID &amp; Info</button>
+              <button onclick="editMemberInfo('${acc.id}')" class="bg-indigo-600/80 hover:bg-indigo-500 text-white text-xs px-2.5 py-1 rounded-lg transition border border-indigo-500/30">Edit ID & Info</button>
+              <button onclick="deleteAccount('${acc.id}')" class="bg-rose-950/60 hover:bg-rose-900 text-rose-300 text-xs px-2.5 py-1 rounded-lg transition border border-rose-800 ml-1">Delete</button>
             </td>
           </tr>
         `;
       });
     }
 
-    function computeCycleCollectibles(list, activeMonthVal) {
-      const paidMembersSet = new Set();
-      const paidLoansSet = new Set();
-
-      transactions.forEach(tx => {
-        const cleanDate = String(tx.date || '').slice(0, 10);
-        const inWindow = !activeMonthVal || isDateInBillingWindow(cleanDate, activeMonthVal);
-        if (inWindow) {
-          if (tx.type === 'Share Contribution' && tx.memberName) {
-            paidMembersSet.add(tx.memberName.trim().toLowerCase());
-          } else if (tx.type === 'Loan Repayment' && tx.accId) {
-            paidLoansSet.add(tx.accId);
-          }
-        }
-      });
-
-      let totalSharesDue = 0;
-      let totalLoansDue = 0;
-      let totalActivePrincipal = 0;
-
-      const accountRows = list.map((acc, index) => {
-        const memberNameKey = String(acc.name || '').trim().toLowerCase();
-        const isSharePaid = paidMembersSet.has(memberNameKey);
-        const shareDue = Number(acc.monthlyShareDue) || 2000;
-
-        const loanBal = Number(acc.loanBalance) || 0;
-        const { totalDue: loanDue } = getMonthlyInstallment(acc);
-        const isLoanPaid = loanBal > 0 && paidLoansSet.has(acc.id);
-
-        totalSharesDue += shareDue;
-        totalLoansDue += loanDue;
-        totalActivePrincipal += loanBal;
-
-        return {
-          index,
-          acc,
-          shareDue,
-          isSharePaid,
-          loanBal,
-          loanDue,
-          isLoanPaid
-        };
-      });
-
-      return {
-        accountRows,
-        totalSharesDue,
-        totalLoansDue,
-        totalActivePrincipal,
-        grandTotalDue: totalSharesDue + totalLoansDue
-      };
-    }
-
     function renderSummaryTables() {
       const accountTbody = document.getElementById('summary-account-table-body');
       const memberTbody = document.getElementById('member-summary-table-body');
-      const totalsBadge = document.getElementById('summary-grand-totals');
 
       if (accountTbody) accountTbody.innerHTML = '';
       if (memberTbody) memberTbody.innerHTML = '';
+
+      const activeMonthVal = getActiveMonthVal();
+      fillCollectionCards(activeMonthVal);
 
       const list = getSortedAccounts();
       if (list.length === 0) {
         if (accountTbody) accountTbody.innerHTML = '<tr><td colspan="7" class="p-4 text-center text-slate-500">No accounts registered.</td></tr>';
         if (memberTbody) memberTbody.innerHTML = '<tr><td colspan="6" class="p-4 text-center text-slate-500">No registered members.</td></tr>';
-        if (totalsBadge) totalsBadge.textContent = 'Total Shares Due: ฿0.00 • Total Loans Due: ฿0.00 • Total for All: ฿0.00';
         return;
       }
 
-      const activeMonthInput = document.getElementById('active-month');
-      const activeMonthVal = activeMonthInput ? activeMonthInput.value : '';
-      const { accountRows, totalSharesDue, totalLoansDue, totalActivePrincipal, grandTotalDue } =
-        computeCycleCollectibles(list, activeMonthVal);
-
-      if (totalsBadge) {
-        totalsBadge.textContent =
-          `Total Share Collectable: ฿${totalSharesDue.toLocaleString(undefined, {minimumFractionDigits: 2})} • ` +
-          `Total Loan Collection: ฿${totalLoansDue.toLocaleString(undefined, {minimumFractionDigits: 2})} • ` +
-          `Total for All: ฿${grandTotalDue.toLocaleString(undefined, {minimumFractionDigits: 2})} ` +
-          `(Active Loan Bal: ฿${totalActivePrincipal.toLocaleString(undefined, {minimumFractionDigits: 2})})`;
-      }
-
       const memberAggMap = {};
+      const okCls = 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20';
+      const badCls = 'bg-rose-500/10 text-rose-400 border border-rose-500/20';
+      const midCls = 'bg-amber-500/10 text-amber-400 border border-amber-500/20';
 
-      accountRows.forEach(({ index, acc, shareDue, isSharePaid, loanBal, loanDue, isLoanPaid }) => {
-        const safeId = escapeHtml(acc.id);
-        const safeName = escapeHtml(acc.name);
-        const jsName = String(acc.name || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+      list.forEach((acc, index) => {
+        const st = getAccountShareStatus(acc, activeMonthVal);
+        const info = getLoanWindowInfo(acc, activeMonthVal);
+        const loanDue = info ? info.total : 0;
+        const shareDue = SHARE_PER_ACCOUNT;
+
+        const shareBadge = st.settled
+          ? `<span class="px-2 py-0.5 text-xs font-semibold rounded-full ${okCls}">Paid</span>`
+          : st.partial
+            ? `<span class="px-2 py-0.5 text-xs font-semibold rounded-full ${midCls}">Partial (${fmtTHB(st.paid)})</span>`
+            : `<span class="px-2 py-0.5 text-xs font-semibold rounded-full ${badCls}">Pending</span>`;
+
+        const loanCell = info
+          ? `<div class="font-medium text-amber-400">${fmtTHB(info.total)}</div>
+             <div class="text-[11px] text-slate-400">Installment ${info.label} • Principal ${fmtTHB(info.principal)} + Interest ${fmtTHB(info.interest)}</div>`
+          : `<span class="font-medium text-amber-400">${fmtTHB(0)}</span>`;
+
+        const loanStatus = info
+          ? `<span class="px-2 py-0.5 text-xs font-semibold rounded-full ${info.isPaid ? okCls : (info.paid > 0 ? midCls : badCls)}">${info.isPaid ? 'Paid' : (info.paid > 0 ? 'Partial' : 'Pending')}</span>`
+          : '<span class="text-xs text-slate-500">No Loan</span>';
 
         if (accountTbody) {
           accountTbody.innerHTML += `
             <tr class="hover:bg-slate-800/30 transition">
               <td class="p-3 font-semibold text-slate-500">${index + 1}.</td>
-              <td class="p-3 font-bold text-white">${safeId}</td>
-              <td class="p-3 font-medium text-indigo-400 cursor-pointer hover:underline" onclick="openMemberModal('${jsName}')">${safeName}</td>
-              <td class="p-3">฿${shareDue.toLocaleString()}</td>
-              <td class="p-3">
-                <span class="px-2 py-0.5 text-xs font-semibold rounded-full ${isSharePaid ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20' : 'bg-rose-500/10 text-rose-400 border border-rose-500/20'}">${isSharePaid ? 'Paid' : 'Pending'}</span>
-              </td>
-              <td class="p-3 font-medium text-amber-400">฿${loanDue.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td>
-              <td class="p-3">
-                ${loanBal > 0 ? `
-                  <span class="px-2 py-0.5 text-xs font-semibold rounded-full ${isLoanPaid ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20' : 'bg-rose-500/10 text-rose-400 border border-rose-500/20'}">${isLoanPaid ? 'Paid' : 'Pending'}</span>
-                ` : '<span class="text-xs text-slate-500">No Loan</span>'}
-              </td>
+              <td class="p-3 font-bold text-white">${acc.id}</td>
+              <td class="p-3 font-medium text-indigo-400 cursor-pointer hover:underline" onclick="openMemberModal('${acc.name}')">${acc.name}</td>
+              <td class="p-3">${fmtTHB(shareDue)}</td>
+              <td class="p-3">${shareBadge}</td>
+              <td class="p-3">${loanCell}</td>
+              <td class="p-3">${loanStatus}</td>
             </tr>
           `;
         }
 
-        const nameKey = String(acc.name || '').trim();
+        const nameKey = acc.name.trim();
         if (!memberAggMap[nameKey]) {
           memberAggMap[nameKey] = { name: nameKey, accountsCount: 0, totalShareDue: 0, totalLoanDue: 0 };
         }
@@ -1800,17 +1970,14 @@
       if (memberTbody) {
         Object.values(memberAggMap).forEach((m, idx) => {
           const combinedPayout = m.totalShareDue + m.totalLoanDue;
-          const safeName = escapeHtml(m.name);
-          const jsName = m.name.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
-
           memberTbody.innerHTML += `
             <tr class="hover:bg-slate-800/30 transition">
               <td class="p-3 font-semibold text-slate-500">${idx + 1}.</td>
-              <td class="p-3 font-bold text-indigo-400 cursor-pointer hover:underline" onclick="openMemberModal('${jsName}')">${safeName}</td>
+              <td class="p-3 font-bold text-indigo-400 cursor-pointer hover:underline" onclick="openMemberModal('${m.name}')">${m.name}</td>
               <td class="p-3"><span class="px-2 py-0.5 text-xs font-medium bg-slate-800 rounded border border-slate-700">${m.accountsCount} Acc</span></td>
-              <td class="p-3">฿${m.totalShareDue.toLocaleString()}</td>
-              <td class="p-3 font-medium text-amber-400">฿${m.totalLoanDue.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td>
-              <td class="p-3 font-extrabold text-indigo-400 text-base">฿${combinedPayout.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td>
+              <td class="p-3">${fmtTHB(m.totalShareDue)}</td>
+              <td class="p-3 font-medium text-amber-400">${fmtTHB(m.totalLoanDue)}</td>
+              <td class="p-3 font-extrabold text-indigo-400 text-base">${fmtTHB(combinedPayout)}</td>
             </tr>
           `;
         });
@@ -1829,18 +1996,15 @@
       }
 
       list.forEach((acc, index) => {
-        const shares = Number(acc.shares) || 0;
-        const interest = Number(acc.dividends) || 0;
+        const shares = acc.shares || 0;
+        const interest = acc.dividends || 0;
         const total = shares + interest;
-        const safeId = escapeHtml(acc.id);
-        const safeName = escapeHtml(acc.name);
-        const jsName = String(acc.name || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
 
         tbody.innerHTML += `
           <tr class="hover:bg-slate-800/30 transition">
             <td class="p-3 font-semibold text-slate-500">${index + 1}.</td>
-            <td class="p-3 font-bold text-white">${safeId}</td>
-            <td class="p-3 font-medium text-indigo-400 cursor-pointer hover:underline" onclick="openMemberModal('${jsName}')">${safeName}</td>
+            <td class="p-3 font-bold text-white">${acc.id}</td>
+            <td class="p-3 font-medium text-indigo-400 cursor-pointer hover:underline" onclick="openMemberModal('${acc.name}')">${acc.name}</td>
             <td class="p-3">฿${shares.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td>
             <td class="p-3 font-medium text-indigo-400">฿${interest.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td>
             <td class="p-3 font-extrabold text-white text-base">฿${total.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td>
@@ -1860,44 +2024,35 @@
         return;
       }
 
-      const activeMonthInput = document.getElementById('active-month');
-      const activeMonthVal = activeMonthInput ? activeMonthInput.value : '';
-      const paidLoansSet = new Set();
-      transactions.forEach(tx => {
-        if (isDateInBillingWindow(tx.date, activeMonthVal) && tx.type === 'Loan Repayment' && tx.accId) {
-          paidLoansSet.add(tx.accId);
-        }
-      });
+      const activeMonthVal = getActiveMonthVal();
 
       list.forEach((acc, index) => {
-        const loanBal = Number(acc.loanBalance) || 0;
-        const hasActiveLoan = loanBal > 0;
-        const { terms, principalDue: monthlyPrincipal, interestDue: monthlyInterest, totalDue: totalMonthlyDue } = getMonthlyInstallment(acc);
-        const isPaid = paidLoansSet.has(acc.id);
-        const safeId = escapeHtml(acc.id);
-        const safeName = escapeHtml(acc.name);
-        const jsId = String(acc.id || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
-        const jsName = String(acc.name || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+        const info = getLoanWindowInfo(acc, activeMonthVal);
+        const hasActiveLoan = !!info;
+        const statusCls = !info ? '' : (info.isPaid
+          ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
+          : (info.paid > 0 ? 'bg-amber-500/10 text-amber-400 border border-amber-500/20' : 'bg-rose-500/10 text-rose-400 border border-rose-500/20'));
+        const statusTxt = !info ? '' : (info.isPaid ? 'PAID' : (info.paid > 0 ? 'PARTIAL' : 'UNPAID'));
 
         tbody.innerHTML += `
           <tr class="hover:bg-slate-800/30 transition">
             <td class="p-2.5 font-semibold text-slate-500">${index + 1}.</td>
-            <td class="p-2.5 font-bold text-white">${safeId}</td>
-            <td class="p-2.5 font-medium text-indigo-400 cursor-pointer hover:underline" onclick="openMemberModal('${jsName}')">${safeName}</td>
-            <td class="p-2.5 font-semibold text-slate-400">${hasActiveLoan ? `${terms} Mos` : '-'}</td>
-            <td class="p-2.5 font-semibold text-white">฿${loanBal.toLocaleString()}</td>
-            <td class="p-2.5">${hasActiveLoan ? `฿${monthlyPrincipal.toFixed(2)}` : '-'}</td>
-            <td class="p-2.5 text-amber-400">${hasActiveLoan ? `฿${monthlyInterest.toFixed(2)}` : '-'}</td>
-            <td class="p-2.5 font-bold text-indigo-400">${hasActiveLoan ? `฿${totalMonthlyDue.toFixed(2)}` : '-'}</td>
+            <td class="p-2.5 font-bold text-white">${acc.id}</td>
+            <td class="p-2.5 font-medium text-indigo-400 cursor-pointer hover:underline" onclick="openMemberModal('${acc.name}')">${acc.name}</td>
+            <td class="p-2.5 font-semibold text-slate-400">${hasActiveLoan ? `${info.term} Mos (${info.label})` : '-'}</td>
+            <td class="p-2.5 font-semibold text-white">${fmtTHB(acc.loanBalance || 0)}</td>
+            <td class="p-2.5">${hasActiveLoan ? fmtTHB(info.principal) : '-'}</td>
+            <td class="p-2.5 text-amber-400">${hasActiveLoan ? fmtTHB(info.interest) : '-'}</td>
+            <td class="p-2.5 font-bold text-indigo-400">${hasActiveLoan ? fmtTHB(info.total) : '-'}</td>
             <td class="p-2.5 text-center">
-              ${hasActiveLoan ? `
-                <span class="px-2 py-0.5 text-xs font-semibold rounded-full ${isPaid ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20' : 'bg-rose-500/10 text-rose-400 border border-rose-500/20'}">${isPaid ? 'PAID' : 'UNPAID'}</span>
-              ` : '<span class="px-2 py-0.5 text-xs font-semibold rounded-full bg-slate-800 text-slate-400 border border-slate-700">ELIGIBLE FOR LOAN</span>'}
+              ${hasActiveLoan
+                ? `<span class="px-2 py-0.5 text-xs font-semibold rounded-full ${statusCls}">${statusTxt}</span>`
+                : '<span class="px-2 py-0.5 text-xs font-semibold rounded-full bg-slate-800 text-slate-400 border border-slate-700">ELIGIBLE FOR LOAN</span>'}
             </td>
             <td class="p-2.5 text-right">
-              ${hasActiveLoan ? `
-                <button onclick="recordRepaymentPrompt('${jsId}')" class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs px-2 py-1 rounded-lg transition border border-slate-700">Repay</button>
-              ` : '<span class="text-xs text-emerald-400 font-semibold">Ready</span>'}
+              ${hasActiveLoan && (acc.loanBalance || 0) > 0 ? `
+                <button onclick="recordRepaymentPrompt('${acc.id}')" class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs px-2 py-1 rounded-lg transition border border-slate-700">Repay</button>
+              ` : (hasActiveLoan ? '<span class="text-xs text-emerald-400 font-semibold">Cleared</span>' : '<span class="text-xs text-emerald-400 font-semibold">Ready</span>')}
             </td>
           </tr>
         `;
@@ -1907,9 +2062,14 @@
     function recordRepaymentPrompt(accId) {
       const acc = accounts[accId];
       if (!acc) return;
-      const { terms, totalDue } = getMonthlyInstallment(acc);
+      const activeMonthVal = getActiveMonthVal();
+      const info = getLoanWindowInfo(acc, activeMonthVal);
+      const suggested = info ? (info.remaining > 0 ? info.remaining : info.total) : (acc.loanBalance || 0);
+      const detail = info
+        ? `\nInstallment ${info.label}: Principal ${fmtTHB(info.principal)} + Interest ${fmtTHB(info.interest)} = ${fmtTHB(info.total)}`
+        : '';
 
-      const amtInput = prompt(`Record Loan Repayment for ${accId}:\nEnter repayment amount (THB):`, totalDue.toFixed(2));
+      const amtInput = prompt(`Record Loan Repayment for ${accId}:${detail}\nEnter repayment amount (THB):`, suggested.toFixed(2));
       if (amtInput === null) return;
       const amt = parseFloat(amtInput);
       if (isNaN(amt) || amt <= 0) {
@@ -1917,16 +2077,16 @@
         return;
       }
 
-      const activeMonthInput = document.getElementById('active-month');
-      const activeMonthVal = activeMonthInput ? activeMonthInput.value : '';
       const defaultDate = activeMonthVal ? `${activeMonthVal}-05` : new Date().toISOString().split('T')[0];
+      const terms = info ? info.term : (acc.loanTermMonths || 4);
 
-      const newTx = { accId: accId, memberName: acc.name, type: 'Loan Repayment', amount: amt, date: defaultDate, guarantor: '', termMonths: terms };
+      const split = splitRepayment(acc, amt, defaultDate, null);
+      const newTx = { accId: accId, memberName: acc.name, type: 'Loan Repayment', amount: amt, date: defaultDate, guarantor: '', termMonths: terms, ...split };
       transactions.push(newTx);
       applyTransactionEffects(newTx);
       saveData();
       refreshAllViews();
-      showToast(`Recorded repayment of ฿${amt.toFixed(2)} for ${accId}`);
+      showToast(`Recorded repayment of ${fmtTHB(amt)} for ${accId}`);
     }
 
     function renderLogsTable() {
@@ -1941,17 +2101,15 @@
 
       transactions.slice().reverse().forEach((tx, revIndex) => {
         const originalIndex = transactions.length - 1 - revIndex;
-        const displayLabel = tx.type === 'Share Contribution' && tx.memberName
-          ? `${tx.memberName} (Member Share)`
-          : (tx.accId || tx.memberName || '-');
+        const displayLabel = tx.memberName ? `${tx.memberName} (Member Share)` : tx.accId;
 
         tbody.innerHTML += `
           <tr class="hover:bg-slate-800/30 transition">
-            <td class="p-3 text-slate-400">${escapeHtml(tx.date)}</td>
-            <td class="p-3 font-bold text-white">${escapeHtml(displayLabel)}</td>
-            <td class="p-3"><span class="px-2 py-0.5 text-xs font-medium bg-slate-800 rounded border border-slate-700">${escapeHtml(tx.type)}</span></td>
-            <td class="p-3 font-semibold text-emerald-400">฿${(Number(tx.amount) || 0).toLocaleString(undefined, {minimumFractionDigits: 2})}</td>
-            <td class="p-3 text-slate-400">${escapeHtml(tx.guarantor || '-')}</td>
+            <td class="p-3 text-slate-400">${tx.date}</td>
+            <td class="p-3 font-bold text-white">${displayLabel}</td>
+            <td class="p-3"><span class="px-2 py-0.5 text-xs font-medium bg-slate-800 rounded border border-slate-700">${tx.type}</span></td>
+            <td class="p-3 font-semibold text-emerald-400">฿${tx.amount.toLocaleString(undefined, {minimumFractionDigits: 2})}</td>
+            <td class="p-3 text-slate-400">${tx.guarantor || '-'}</td>
             <td class="p-3 text-right space-x-1">
               <button onclick="editTransaction(${originalIndex})" class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs px-2 py-1 rounded-lg transition border border-slate-700">Edit</button>
               <button onclick="deleteTransaction(${originalIndex})" class="bg-rose-950/60 hover:bg-rose-900 text-rose-300 text-xs px-2 py-1 rounded-lg transition border border-rose-800">Delete</button>
@@ -1974,17 +2132,16 @@
         if (tx.type === 'Member Loan' || tx.type === 'Non-Member Loan') {
           const rate = tx.type === 'Non-Member Loan' ? 0.05 : 0.03;
           const term = tx.termMonths || 4;
-          calculatedTotalInterest += ((Number(tx.amount) || 0) * rate * (term + 1)) / 2;
+          calculatedTotalInterest += (tx.amount * rate * (term + 1)) / 2;
         }
       });
 
       if (calculatedTotalInterest === 0) {
         accountsList.forEach(acc => {
-          const bal = Number(acc.loanBalance) || 0;
-          if (bal > 0) {
-            const rate = Number(acc.loanRate) || 0.03;
-            const term = Number(acc.loanTermMonths) || 4;
-            calculatedTotalInterest += (bal * rate * (term + 1)) / 2;
+          if (acc.loanBalance > 0) {
+            const rate = acc.loanRate || 0.03;
+            const term = acc.loanTermMonths || 4;
+            calculatedTotalInterest += (acc.loanBalance * rate * (term + 1)) / 2;
           }
         });
       }
@@ -1997,51 +2154,44 @@
       showToast(`Total Interest Pool: ฿${calculatedTotalInterest.toFixed(2)} distributed equally.`);
     }
 
-    // NOTICE GENERATOR WITH GREEN CHECK (✅), LOAN INSTALLMENTS BY MONTH, AND TOTALS
+    // NOTICE GENERATOR WITH GREEN CHECK (✅) — Member IDs only
     function generateGroupSummary() {
       const list = getSortedAccounts();
-      const activeMonthInput = document.getElementById('active-month');
-      const activeMonthVal = activeMonthInput ? activeMonthInput.value : '';
+      const activeMonthVal = getActiveMonthVal();
       let monthYearStr = "Current Period";
-      let windowRangeStr = "25th Cycle Mo to 5th Next Mo";
-
       if (activeMonthVal) {
         const [y, m] = activeMonthVal.split('-').map(Number);
         monthYearStr = new Date(y, m - 1, 1).toLocaleString('default', { month: 'long', year: 'numeric' });
-        const { startStr, endStr } = getBillingWindow(activeMonthVal);
-        windowRangeStr = `${startStr} to ${endStr}`;
       }
 
-      const { accountRows, totalSharesDue, totalLoansDue, totalActivePrincipal, grandTotalDue } =
-        computeCycleCollectibles(list, activeMonthVal);
-
-      let summary = `FUNDSQUAD CO-OP MONTHLY SUMMARY\nPeriod: ${monthYearStr}\nCollection Window: ${windowRangeStr}\n----------------------------------\n\n`;
+      let summary = `FUNDSQUAD CO-OP MONTHLY SUMMARY\nPeriod: ${monthYearStr}\nCollection Window: 25th Prev Mo to 5th Active Mo\n----------------------------------\n\n`;
       if (list.length === 0) {
         summary += "No registered accounts yet.";
       } else {
-        summary += `MEMBER SHARE CONTRIBUTIONS\n`;
-        accountRows.forEach(({ index, acc, shareDue, isSharePaid }) => {
-          const checkMark = isSharePaid ? "✅" : "[ ]";
-          summary += `${index + 1}. ${acc.id} - ฿${shareDue.toLocaleString()} ${checkMark}\n`;
+        summary += `MEMBER SHARE CONTRIBUTIONS (${fmtTHB(SHARE_PER_ACCOUNT)} per account)\n`;
+        list.forEach((acc, index) => {
+          const st = getAccountShareStatus(acc, activeMonthVal);
+          const mark = st.settled ? "✅" : (st.partial ? `[ ] (paid ${fmtTHB(st.paid)})` : "[ ]");
+          summary += `${index + 1}. ${acc.id} - ${fmtTHB(SHARE_PER_ACCOUNT)} ${mark}\n`;
         });
 
-        summary += `\n----------------------------------\n\nMONTHLY LOAN INSTALLMENTS DUE (${monthYearStr})\n`;
-        const activeLoanRows = accountRows.filter(r => r.loanBal > 0);
-
-        if (activeLoanRows.length === 0) {
-          summary += `No active loan installments for this window.\n`;
+        summary += `\n----------------------------------\n\nLOAN COLLECTIBLES (THIS MONTH)\n`;
+        const loanRows = list.map(acc => ({ acc, info: getLoanWindowInfo(acc, activeMonthVal) })).filter(x => x.info);
+        if (loanRows.length === 0) {
+          summary += `No active loan collectibles for this window.\n`;
         } else {
-          activeLoanRows.forEach((r, idx) => {
-            const checkMark = r.isLoanPaid ? "✅" : "[ ]";
-            summary += `${idx + 1}. ${r.acc.id} - ฿${r.loanDue.toFixed(2)} (Bal: ฿${r.loanBal.toLocaleString()}) ${checkMark}\n`;
+          loanRows.forEach(({ acc, info }, index) => {
+            const mark = info.isPaid ? "✅" : (info.paid > 0 ? `[ ] (remaining ${fmtTHB(info.remaining)})` : "[ ]");
+            summary += `${index + 1}. ${acc.id} - ${fmtTHB(info.total)} (Principal ${fmtTHB(info.principal)} + Interest ${fmtTHB(info.interest)}) • Installment ${info.label} ${mark}\n`;
           });
         }
 
+        const c = computeCollection(activeMonthVal);
         summary += `\n----------------------------------\nTOTAL BREAKDOWN\n`;
-        summary += `• Total Share Collectable: ฿${totalSharesDue.toFixed(2)}\n`;
-        summary += `• Total Loan Collection: ฿${totalLoansDue.toFixed(2)}\n`;
-        summary += `• Total for All (Shares + Loans Due): ฿${grandTotalDue.toFixed(2)}\n`;
-        summary += `• Total Active Loan Principal Balance: ฿${totalActivePrincipal.toFixed(2)}\n`;
+        summary += `• Total Share Collectable (${c.accounts} acct × ${fmtTHB(SHARE_PER_ACCOUNT)}): ${fmtTHB(c.shareCollectable)}\n`;
+        summary += `• Total Loan Collection: ${fmtTHB(c.loanCollectable)}\n`;
+        summary += `• TOTAL MONEY ALL IN ALL: ${fmtTHB(c.grandCollectable)}\n`;
+        summary += `• Collected so far: ${fmtTHB(c.grandCollected)} | Still to collect: ${fmtTHB(Math.max(0, c.grandCollectable - c.grandCollected))}\n`;
       }
 
       const summaryBox = document.getElementById('group-summary-text');
@@ -2057,15 +2207,17 @@
     }
 
     function updateFormDropdowns() {
+      const M = getActiveMonthVal();
+      const typeEl = document.getElementById('tx-type');
+      const type = typeEl ? typeEl.value : '';
+
       const memberSelect = document.getElementById('tx-member');
       if (memberSelect) {
         const currentMemberVal = memberSelect.value;
         memberSelect.innerHTML = '<option value="">-- Select Member --</option>';
         getUniqueMemberNames().forEach(name => {
-          const opt = document.createElement('option');
-          opt.value = name;
-          opt.textContent = name;
-          memberSelect.appendChild(opt);
+          const n = getMemberAccountsByName(name).length;
+          memberSelect.innerHTML += `<option value="${name}">${name} — ${n} account${n === 1 ? '' : 's'} (฿${(n * SHARE_PER_ACCOUNT).toLocaleString()})</option>`;
         });
         if (currentMemberVal) memberSelect.value = currentMemberVal;
       }
@@ -2073,13 +2225,23 @@
       const accSelect = document.getElementById('tx-account');
       if (accSelect) {
         const currentAccVal = accSelect.value;
-        accSelect.innerHTML = '<option value="">-- Select Account --</option>';
+        let html = '';
+        let count = 0;
         getSortedAccounts().forEach(acc => {
-          const opt = document.createElement('option');
-          opt.value = acc.id;
-          opt.textContent = `${acc.id} - ${acc.name}`;
-          accSelect.appendChild(opt);
+          if (type === 'Loan Repayment') {
+            const info = getLoanWindowInfo(acc, M);
+            if (!info && !(acc.loanBalance > 0) && acc.id !== currentAccVal) return; // only accounts that owe
+            const dueTxt = info ? ` — Due ${fmtTHB(info.remaining > 0 ? info.remaining : info.total)}${info.remaining <= 0 ? ' (paid)' : ''}` : '';
+            html += `<option value="${acc.id}">${acc.id} — ${acc.name}${dueTxt}</option>`;
+          } else {
+            html += `<option value="${acc.id}">${acc.id} - ${acc.name}</option>`;
+          }
+          count++;
         });
+        const head = (type === 'Loan Repayment' && count === 0)
+          ? '<option value="">-- No accounts with active loans --</option>'
+          : '<option value="">-- Select Member ID --</option>';
+        accSelect.innerHTML = head + html;
         if (currentAccVal && accounts[currentAccVal]) accSelect.value = currentAccVal;
       }
     }
@@ -2090,7 +2252,7 @@
       if (activeMonthVal) {
         const { startStr, endStr } = getBillingWindow(activeMonthVal);
         const displaySpan = document.getElementById('active-display-span');
-        if (displaySpan) displaySpan.textContent = `Window: ${startStr} to ${endStr}`;
+        if (displaySpan) displaySpan.innerText = `Window: ${startStr} to ${endStr}`;
       }
 
       updateFormDropdowns();
