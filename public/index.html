@@ -455,20 +455,25 @@
         <div class="bg-slate-900/60 p-6 rounded-2xl border border-slate-800 space-y-4">
           <h2 class="font-bold text-base text-white">Register Member & Generate Accounts</h2>
           <p class="text-xs text-slate-400">Type the full name once. Member IDs come from the first name — <span class="text-white font-semibold">Krystal-1</span>, <span class="text-white font-semibold">Krystal-2</span>… (max 5). Each account carries a ฿2,000 monthly share.</p>
-          <form id="member-form" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <form id="member-form" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <div>
               <label class="block text-xs text-slate-400 font-medium mb-1">Full Name</label>
               <input type="text" id="member-name" required placeholder="e.g. Krystal May Bautista" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500">
             </div>
             <div>
               <label class="block text-xs text-slate-400 font-medium mb-1">Number of Accounts</label>
-              <input type="number" id="member-acc-count" min="1" max="5" value="1" required class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500">
+              <input type="number" id="member-acc-count" min="1" max="5" value="1" required oninput="refreshJoinHint()" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500">
+            </div>
+            <div>
+              <label class="block text-xs text-slate-400 font-medium mb-1">Joins in cycle</label>
+              <input type="month" id="member-join-month" oninput="joinTouched = true; refreshJoinHint()" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500">
             </div>
             <div class="flex items-end">
               <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-sm py-2 rounded-xl transition shadow-lg shadow-indigo-600/20">
                 Generate Accounts
               </button>
             </div>
+            <p id="member-join-hint" class="sm:col-span-2 lg:col-span-4 text-[11px] text-amber-400"></p>
           </form>
         </div>
 
@@ -494,6 +499,15 @@
               <label class="block text-xs text-slate-400 font-medium mb-1">Accumulated Shares (THB)</label>
               <input type="number" id="manage-shares" min="0" step="0.01" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500">
             </div>
+            <div>
+              <label class="block text-xs text-slate-400 font-medium mb-1">Joined in cycle</label>
+              <input type="month" id="manage-join" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500">
+            </div>
+            <div>
+              <label class="block text-xs text-slate-400 font-medium mb-1">Catch-up shares due (THB)</label>
+              <input type="number" id="manage-catchup" min="0" step="0.01" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500">
+            </div>
+            <p class="sm:col-span-2 text-[11px] text-slate-400 self-end">Leave "Joined" empty for accounts that were there from the start. Set catch-up to 0 to waive it.</p>
             <p class="sm:col-span-2 lg:col-span-4 text-[11px] text-slate-400">Changing the name updates every account and transaction of that member. Changing the Member ID updates its loan and repayment records.</p>
             <div class="sm:col-span-2 lg:col-span-4 flex flex-wrap justify-end gap-3">
               <button type="button" onclick="deleteManagedAccount()" class="bg-rose-950/60 hover:bg-rose-900 text-rose-300 border border-rose-800 text-sm font-semibold px-5 py-2.5 rounded-xl transition">Delete Account</button>
@@ -732,6 +746,7 @@
               <label class="block text-xs text-slate-400 font-medium mb-1">Transaction Type</label>
               <select id="tx-type" onchange="toggleTxFields()" required class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500">
                 <option value="Share Contribution">Share Contribution (By Member Name)</option>
+                <option value="Catch-up Share">Catch-up Shares — new account (By Member ID)</option>
                 <option value="Member Loan">Member Loan (By Member ID)</option>
                 <option value="Non-Member Loan">Non-Member Loan (By Member ID)</option>
                 <option value="Loan Repayment">Loan Repayment (By Member ID)</option>
@@ -1269,9 +1284,47 @@
       return total;
     }
 
-    // One payment per member covers all their accounts: 2,000 is assigned to each account in ID order.
+    // ----- joining mid-cycle -----
+    function cycleIdx(c) {
+      const [y, m] = String(c).split('-').map(Number);
+      return y * 12 + m;
+    }
+    function addCycleMonths(c, k) {
+      const idx = cycleIdx(c) - 1 + k;
+      return `${Math.floor(idx / 12)}-${String(idx % 12 + 1).padStart(2, '0')}`;
+    }
+    // accounts without a join month (older accounts) count from the very beginning
+    function isAccountActiveInCycle(acc, cycle) {
+      return !acc.joinCycle || !cycle || cycleIdx(acc.joinCycle) <= cycleIdx(cycle);
+    }
+    function getMemberActiveAccounts(name, cycle) {
+      return getMemberAccountsByName(name).filter(a => isAccountActiveInCycle(a, cycle));
+    }
+    // past months (from the cycle start up to the month before joining) that a new account must pay for
+    function getCatchUpMonths(joinCycle) {
+      if (!joinCycle || !cycleStartMonth) return 0;
+      return Math.max(0, cycleIdx(joinCycle) - cycleIdx(cycleStartMonth));
+    }
+    function getCatchUpPaid(accId) {
+      let paid = 0;
+      transactions.forEach(t => { if (t.type === 'Catch-up Share' && t.accId === accId) paid += t.amount || 0; });
+      return paid;
+    }
+    function getCatchUpRemaining(acc) {
+      const due = Number(acc.catchUpDue) || 0;
+      return due > 0 ? Math.max(0, r2(due - getCatchUpPaid(acc.id))) : 0;
+    }
+    function isInflowType(type) {
+      return type === 'Share Contribution' || type === 'Catch-up Share' || type === 'Loan Repayment' || type === 'Late Fee';
+    }
+
+    // One payment per member covers all their ACTIVE accounts: 2,000 is assigned to each in ID order.
+    // Accounts that have not joined yet in that window owe nothing.
     function getAccountShareStatus(acc, activeMonthVal) {
-      const mates = getMemberAccountsByName(acc.name);
+      if (!isAccountActiveInCycle(acc, activeMonthVal)) {
+        return { paid: 0, settled: true, partial: false, notDue: true };
+      }
+      const mates = getMemberActiveAccounts(acc.name, activeMonthVal);
       let remaining = getMemberWindowSharePaid(acc.name, activeMonthVal);
       let paid = 0;
       for (let i = 0; i < mates.length; i++) {
@@ -1347,8 +1400,8 @@
     }
 
     function computeCollection(activeMonthVal) {
-      const list = getSortedAccounts();
-      const c = { accounts: list.length, shareCollectable: 0, shareCollected: 0, loanCollectable: 0, loanCollected: 0, loanCount: 0 };
+      const list = getSortedAccounts().filter(a => isAccountActiveInCycle(a, activeMonthVal));
+      const c = { accounts: list.length, shareCollectable: 0, shareCollected: 0, loanCollectable: 0, loanCollected: 0, loanCount: 0, catchUp: 0 };
       list.forEach(acc => {
         c.shareCollectable += SHARE_PER_ACCOUNT;
         c.shareCollected += Math.min(getAccountShareStatus(acc, activeMonthVal).paid, SHARE_PER_ACCOUNT);
@@ -1359,7 +1412,8 @@
           c.loanCollected += Math.min(info.paid, info.total);
         }
       });
-      c.grandCollectable = c.shareCollectable + c.loanCollectable;
+      getSortedAccounts().forEach(acc => { c.catchUp += getCatchUpRemaining(acc); });
+      c.grandCollectable = c.shareCollectable + c.loanCollectable + c.catchUp;
       c.grandCollected = c.shareCollected + c.loanCollected;
       return c;
     }
@@ -1373,7 +1427,7 @@
         set(`${p}-loan`, fmtTHB(c.loanCollectable));
         set(`${p}-loan-sub`, `${c.loanCount} loan${c.loanCount === 1 ? '' : 's'} due this month • Collected ${fmtTHB(c.loanCollected)}`);
         set(`${p}-grand`, fmtTHB(c.grandCollectable));
-        set(`${p}-grand-sub`, `Collected ${fmtTHB(c.grandCollected)} • Still to collect ${fmtTHB(Math.max(0, c.grandCollectable - c.grandCollected))}`);
+        set(`${p}-grand-sub`, `Collected ${fmtTHB(c.grandCollected)} • Still to collect ${fmtTHB(Math.max(0, c.grandCollectable - c.grandCollected))}` + (c.catchUp > 0 ? ` • incl. ${fmtTHB(c.catchUp)} catch-up shares` : ''));
       });
     }
 
@@ -1400,12 +1454,18 @@
         if (tx.type === 'Share Contribution' && tx.memberName) {
           const memberAccs = Object.values(accounts).filter(a => a.name && a.name.trim().toLowerCase() === tx.memberName.trim().toLowerCase());
           if (memberAccs.length > 0) {
-            const sharePerAcc = tx.amount / memberAccs.length;
-            memberAccs.forEach(acc => { acc.shares = (acc.shares || 0) + sharePerAcc; });
+            // a payment is shared only among the accounts that had joined by the month it was paid
+            const cyc = monthOfDate(tx.date);
+            let targets = memberAccs.filter(a => isAccountActiveInCycle(a, cyc));
+            if (targets.length === 0) targets = memberAccs;
+            const sharePerAcc = tx.amount / targets.length;
+            targets.forEach(acc => { acc.shares = (acc.shares || 0) + sharePerAcc; });
           }
+        } else if (tx.type === 'Catch-up Share' && accounts[tx.accId]) {
+          accounts[tx.accId].shares = (accounts[tx.accId].shares || 0) + (tx.amount || 0);
         }
       });
-      // manual corrections made via "Edit ID & Info" are kept on top of the calculated amount
+      // manual corrections made in the Accounts Directory are kept on top of the calculated amount
       Object.values(accounts).forEach(acc => {
         if (acc.shareAdjustment) acc.shares = Math.max(0, (acc.shares || 0) + acc.shareAdjustment);
       });
@@ -1556,6 +1616,20 @@
       if (modal) modal.classList.add('hidden');
     }
 
+    // "Joins in cycle": defaults to the active month until the host picks another one
+    let joinTouched = false;
+    function refreshJoinHint() {
+      const el = document.getElementById('member-join-month');
+      const hint = document.getElementById('member-join-hint');
+      if (!el || !hint) return;
+      if (!joinTouched || !el.value) el.value = getActiveMonthVal();
+      const count = parseInt((document.getElementById('member-acc-count') || {}).value) || 1;
+      const months = getCatchUpMonths(el.value);
+      hint.textContent = months > 0
+        ? `Joining after the cycle started: each new account pays ${months} past month${months > 1 ? 's' : ''} × ${fmtTHB(SHARE_PER_ACCOUNT)} = ${fmtTHB(months * SHARE_PER_ACCOUNT)} catch-up (${fmtTHB(months * SHARE_PER_ACCOUNT * count)} for ${count} account${count > 1 ? 's' : ''}). Those months earn no interest share. Record it with the "Catch-up Shares" transaction type.`
+        : 'Joining in the first month of the cycle: no catch-up payment needed.';
+    }
+
     const memberForm = document.getElementById('member-form');
     if (memberForm) {
       memberForm.addEventListener('submit', (e) => {
@@ -1575,6 +1649,10 @@
           return;
         }
 
+        const joinEl = document.getElementById('member-join-month');
+        const joinCycle = (joinEl && joinEl.value) || getActiveMonthVal();
+        const catchUpMonths = getCatchUpMonths(joinCycle);
+
         const createdIds = [];
         for (let i = 0; i < count; i++) {
           let seqNum = existingMemberAccounts.length + i + 1;
@@ -1589,16 +1667,21 @@
             loanBalance: 0,
             loanTermMonths: 4,
             loanRate: 0.03,
-            dividends: 0
+            dividends: 0,
+            joinCycle: joinCycle,
+            catchUpMonths: catchUpMonths,
+            catchUpDue: catchUpMonths * SHARE_PER_ACCOUNT
           };
           createdIds.push(accId);
         }
 
         recomputeAccountSharesFromTransactions();
         saveData();
-        showToast(`Created ${count} account(s): ${createdIds.join(', ')}`);
+        showToast(`Created ${count} account(s): ${createdIds.join(', ')}` + (catchUpMonths > 0 ? ` — catch-up due ${fmtTHB(catchUpMonths * SHARE_PER_ACCOUNT * count)}` : ''));
         memberForm.reset();
         countInput.value = 1;
+        joinTouched = false;
+        refreshJoinHint();
         refreshAllViews();
       });
     }
@@ -1641,6 +1724,10 @@
       idEl.value = acc ? (acc.id || '') : '';
       nameEl.value = acc ? (acc.name || '') : '';
       sharesEl.value = acc ? (acc.shares || 0).toFixed(2) : '';
+      const joinEl2 = document.getElementById('manage-join');
+      const catchEl = document.getElementById('manage-catchup');
+      if (joinEl2) joinEl2.value = acc ? (acc.joinCycle || '') : '';
+      if (catchEl) catchEl.value = acc ? (Number(acc.catchUpDue) || 0).toFixed(2) : '';
     }
 
     function selectAccountForManage(accId) {
@@ -1695,6 +1782,12 @@
       if (!isNaN(newShares) && newShares >= 0) {
         accounts[newId].shareAdjustment = r2(newShares - calculatedBase);
       }
+
+      const joinVal = (document.getElementById('manage-join') || {}).value || '';
+      const catchVal = parseFloat((document.getElementById('manage-catchup') || {}).value);
+      if (joinVal) accounts[newId].joinCycle = joinVal; else delete accounts[newId].joinCycle;
+      accounts[newId].catchUpDue = (!isNaN(catchVal) && catchVal >= 0) ? catchVal : 0;
+      accounts[newId].catchUpMonths = Math.round(accounts[newId].catchUpDue / SHARE_PER_ACCOUNT);
 
       recomputeAccountSharesFromTransactions();
       saveData();
@@ -1793,7 +1886,7 @@
       const selectedMember = memberSelect.value;
       if (!selectedMember) { refreshTxNote(); return; }
 
-      amountInput.value = getMemberAccountsByName(selectedMember).length * SHARE_PER_ACCOUNT;
+      amountInput.value = getMemberActiveAccounts(selectedMember, getActiveMonthVal()).length * SHARE_PER_ACCOUNT;
       refreshTxNote();
     }
 
@@ -1805,6 +1898,10 @@
       if (typeEl && typeEl.value === 'Loan Repayment' && accSelect && amountInput) {
         const info = getLoanWindowInfo(accounts[accSelect.value], getActiveMonthVal());
         if (info) amountInput.value = info.remaining > 0 ? info.remaining.toFixed(2) : '';
+      }
+      if (typeEl && typeEl.value === 'Catch-up Share' && accSelect && amountInput) {
+        const a = accounts[accSelect.value];
+        if (a) { const rem = getCatchUpRemaining(a); amountInput.value = rem > 0 ? rem.toFixed(2) : ''; }
       }
       refreshTxNote();
     }
@@ -1820,7 +1917,7 @@
       if (type === 'Share Contribution') {
         const name = (document.getElementById('tx-member') || {}).value;
         if (name) {
-          const mates = getMemberAccountsByName(name);
+          const mates = getMemberActiveAccounts(name, M);
           const paid = getMemberWindowSharePaid(name, M);
           txt = `Member ID${mates.length > 1 ? 's' : ''}: ${mates.map(a => a.id).join(', ')} • ${mates.length} account${mates.length > 1 ? 's' : ''} × ${fmtTHB(SHARE_PER_ACCOUNT)} = ${fmtTHB(mates.length * SHARE_PER_ACCOUNT)}`;
           if (paid > 0) txt += ` • Already paid this window: ${fmtTHB(paid)}`;
@@ -1833,6 +1930,13 @@
             ? `${acc.id} • Installment ${info.label} • Principal ${fmtTHB(info.principal)} + Interest ${fmtTHB(info.interest)} = ${fmtTHB(info.total)} due this month` +
               (info.paid > 0 ? ` • Paid ${fmtTHB(info.paid)} • Remaining ${fmtTHB(info.remaining)}` : '')
             : `${acc.id} has no loan installment due in this window.`;
+        }
+      } else if (type === 'Catch-up Share') {
+        const acc = accounts[(document.getElementById('tx-account') || {}).value];
+        if (acc) {
+          const due = Number(acc.catchUpDue) || 0;
+          const months = acc.catchUpMonths ? ` (${acc.catchUpMonths} past month${acc.catchUpMonths > 1 ? 's' : ''} × ${fmtTHB(SHARE_PER_ACCOUNT)})` : '';
+          txt = `${acc.id} joined ${acc.joinCycle || '—'} • Catch-up due ${fmtTHB(due)}${months} • Paid ${fmtTHB(getCatchUpPaid(acc.id))} • Remaining ${fmtTHB(getCatchUpRemaining(acc))} • These shares earn no interest for the months before joining.`;
         }
       } else if (isLoanType(type)) {
         const P = parseFloat((document.getElementById('tx-amount') || {}).value) || 0;
@@ -2061,11 +2165,11 @@
     //  - "to date" figures are cumulative up to the end of that window (later transactions are ignored)
     function getDashboardFigures(activeMonthVal) {
       const { startStr, endStr } = getBillingWindow(activeMonthVal);
-      const isInflow = t => t.type === 'Share Contribution' || t.type === 'Loan Repayment' || t.type === 'Late Fee';
+      const isInflow = t => isInflowType(t.type);
       const f = {
         startStr, endStr,
         beginning: 0, inflow: 0, outflow: 0,
-        sharesWin: 0, repayWin: 0, interestWin: 0, feesWin: 0, loansWin: 0, txCount: 0,
+        sharesWin: 0, catchWin: 0, repayWin: 0, interestWin: 0, feesWin: 0, loansWin: 0, txCount: 0,
         sharesToDate: 0, loansOutstanding: 0
       };
 
@@ -2082,6 +2186,7 @@
           if (isInflow(t)) {
             f.inflow += amt;
             if (t.type === 'Share Contribution') f.sharesWin += amt;
+            else if (t.type === 'Catch-up Share') f.catchWin += amt;
             else if (t.type === 'Loan Repayment') {
               f.repayWin += amt;
               f.interestWin += (t.interestPortion !== undefined ? t.interestPortion : 0);
@@ -2093,7 +2198,7 @@
         }
 
         if (t.date <= endStr) {
-          if (t.type === 'Share Contribution') f.sharesToDate += amt;
+          if (t.type === 'Share Contribution' || t.type === 'Catch-up Share') f.sharesToDate += amt;
           else if (loan) f.loansOutstanding += amt;
           else if (t.type === 'Loan Repayment') f.loansOutstanding -= repaymentPrincipal(t);
         }
@@ -2130,6 +2235,7 @@
         const row = (label, val, cls) => `<div class="flex justify-between gap-3"><span class="text-slate-400">${label}</span><span class="font-semibold ${cls}">${val}</span></div>`;
         bd.innerHTML =
           row('Shares collected', fmtTHB(f.sharesWin), 'text-emerald-400') +
+          (f.catchWin > 0 ? row('Catch-up shares', fmtTHB(f.catchWin), 'text-emerald-400') : '') +
           row('Loan repayments' + (f.interestWin > 0 ? ` (incl. ${fmtTHB(f.interestWin)} interest)` : ''), fmtTHB(f.repayWin), 'text-emerald-400') +
           (f.feesWin > 0 ? row('Late fees', fmtTHB(f.feesWin), 'text-emerald-400') : '') +
           row('Loans released', '−' + fmtTHB(f.loansWin), 'text-rose-400') +
@@ -2193,7 +2299,7 @@
       let beginningBalance = 0;
       transactions.forEach(tx => {
         if (tx.date && tx.date < startStr) {
-          if (tx.type === 'Share Contribution' || tx.type === 'Loan Repayment' || tx.type === 'Late Fee') {
+          if (isInflowType(tx.type)) {
             beginningBalance += tx.amount;
           } else if (tx.type === 'Member Loan' || tx.type === 'Non-Member Loan') {
             beginningBalance -= tx.amount;
@@ -2213,7 +2319,7 @@
       csvContent += `"${startStr}","SYSTEM","Beginning Balance","${beginningBalance.toFixed(2)}","0.00","Carried over from prior billing window"\n`;
 
       windowTxs.forEach(tx => {
-        const isInflow = (tx.type === 'Share Contribution' || tx.type === 'Loan Repayment' || tx.type === 'Late Fee');
+        const isInflow = isInflowType(tx.type);
         const inAmt = isInflow ? tx.amount.toFixed(2) : "0.00";
         const outAmt = !isInflow ? tx.amount.toFixed(2) : "0.00";
         
@@ -2248,6 +2354,7 @@
       if (!tbody) return;
       tbody.innerHTML = '';
       populateManageSelect();
+      refreshJoinHint();
 
       const list = getSortedAccounts();
       if (list.length === 0) {
@@ -2296,9 +2403,12 @@
         const st = getAccountShareStatus(acc, activeMonthVal);
         const info = getLoanWindowInfo(acc, activeMonthVal);
         const loanDue = info ? info.total : 0;
-        const shareDue = SHARE_PER_ACCOUNT;
+        const shareDue = st.notDue ? 0 : SHARE_PER_ACCOUNT;
+        const catchUp = getCatchUpRemaining(acc);
 
-        const shareBadge = st.settled
+        const shareBadge = st.notDue
+          ? `<span class="px-2 py-0.5 text-xs font-semibold rounded-full bg-slate-800 text-slate-400 border border-slate-700">Joins ${acc.joinCycle}</span>`
+          : st.settled
           ? `<span class="px-2 py-0.5 text-xs font-semibold rounded-full ${okCls}">Paid</span>`
           : st.partial
             ? `<span class="px-2 py-0.5 text-xs font-semibold rounded-full ${midCls}">Partial (${fmtTHB(st.paid)})</span>`
@@ -2319,7 +2429,7 @@
               <td class="p-3 font-semibold text-slate-500">${index + 1}.</td>
               <td class="p-3 font-bold text-white">${acc.id}</td>
               <td class="p-3 font-medium text-indigo-400 cursor-pointer hover:underline" onclick="openMemberModal('${acc.name}')">${acc.name}</td>
-              <td class="p-3">${fmtTHB(shareDue)}</td>
+              <td class="p-3">${fmtTHB(shareDue)}${catchUp > 0 ? `<div class="text-[11px] text-amber-400">+ ${fmtTHB(catchUp)} catch-up due</div>` : ''}</td>
               <td class="p-3">${shareBadge}</td>
               <td class="p-3">${loanCell}</td>
               <td class="p-3">${loanStatus}</td>
@@ -2329,16 +2439,17 @@
 
         const nameKey = acc.name.trim();
         if (!memberAggMap[nameKey]) {
-          memberAggMap[nameKey] = { name: nameKey, accountsCount: 0, totalShareDue: 0, totalLoanDue: 0 };
+          memberAggMap[nameKey] = { name: nameKey, accountsCount: 0, totalShareDue: 0, totalLoanDue: 0, totalCatchUp: 0 };
         }
         memberAggMap[nameKey].accountsCount += 1;
         memberAggMap[nameKey].totalShareDue += shareDue;
         memberAggMap[nameKey].totalLoanDue += loanDue;
+        memberAggMap[nameKey].totalCatchUp += catchUp;
       });
 
       if (memberTbody) {
         Object.values(memberAggMap).forEach((m, idx) => {
-          const combinedPayout = m.totalShareDue + m.totalLoanDue;
+          const combinedPayout = m.totalShareDue + m.totalLoanDue + m.totalCatchUp;
           memberTbody.innerHTML += `
             <tr class="hover:bg-slate-800/30 transition">
               <td class="p-3 font-semibold text-slate-500">${idx + 1}.</td>
@@ -2372,7 +2483,7 @@
         tbody.innerHTML += `
           <tr class="hover:bg-slate-800/30 transition">
             <td class="p-3 font-semibold text-slate-500">${index + 1}.</td>
-            <td class="p-3 font-bold text-white">${acc.id}</td>
+            <td class="p-3 font-bold text-white">${acc.id}${(acc.joinCycle && getCatchUpMonths(acc.joinCycle) > 0) ? `<div class="text-[11px] font-normal text-amber-400">Joined ${acc.joinCycle} • interest from then on</div>` : ''}</td>
             <td class="p-3 font-medium text-indigo-400 cursor-pointer hover:underline" onclick="openMemberModal('${acc.name}')">${acc.name}</td>
             <td class="p-3">฿${shares.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td>
             <td class="p-3 font-medium text-indigo-400">฿${interest.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td>
@@ -2488,6 +2599,8 @@
       });
     }
 
+    // Interest is worked out per month (each installment's interest lands in its own cycle) and shared equally
+    // among the accounts that had joined by that month. A late joiner gets nothing from earlier months.
     function calculateDividends() {
       const accountsList = Object.values(accounts);
       const totalAccountsCount = accountsList.length;
@@ -2496,16 +2609,35 @@
         return;
       }
 
+      const interestByCycle = {};
       let calculatedTotalInterest = 0;
       transactions.forEach(tx => {
-        if (tx.type === 'Member Loan' || tx.type === 'Non-Member Loan') {
-          const rate = tx.type === 'Non-Member Loan' ? 0.05 : 0.03;
-          const term = tx.termMonths || 4;
-          calculatedTotalInterest += (tx.amount * rate * (term + 1)) / 2;
+        if (!isLoanType(tx.type)) return;
+        const first = monthOfDate(tx.date);
+        if (!first) return;
+        const rate = tx.type === 'Non-Member Loan' ? 0.05 : 0.03;
+        const term = Math.min(8, Math.max(1, tx.termMonths || 4));
+        let bal = tx.amount;
+        for (let i = 0; i < term; i++) {
+          const cyc = addCycleMonths(first, i);
+          const interest = bal * rate;
+          interestByCycle[cyc] = (interestByCycle[cyc] || 0) + interest;
+          calculatedTotalInterest += interest;
+          bal -= tx.amount / term;
         }
       });
 
-      if (calculatedTotalInterest === 0) {
+      accountsList.forEach(acc => { acc.dividends = 0; });
+
+      if (calculatedTotalInterest > 0) {
+        Object.keys(interestByCycle).forEach(cyc => {
+          let eligible = accountsList.filter(a => isAccountActiveInCycle(a, cyc));
+          if (eligible.length === 0) eligible = accountsList;
+          const each = interestByCycle[cyc] / eligible.length;
+          eligible.forEach(a => { a.dividends += each; });
+        });
+      } else {
+        // older data with loan balances but no loan transactions: simple estimate shared equally
         accountsList.forEach(acc => {
           if (acc.loanBalance > 0) {
             const rate = acc.loanRate || 0.03;
@@ -2513,14 +2645,13 @@
             calculatedTotalInterest += (acc.loanBalance * rate * (term + 1)) / 2;
           }
         });
+        const each = calculatedTotalInterest / totalAccountsCount;
+        accountsList.forEach(a => { a.dividends = each; });
       }
-
-      const interestPerAccount = calculatedTotalInterest / totalAccountsCount;
-      accountsList.forEach(acc => { acc.dividends = interestPerAccount; });
 
       saveData();
       refreshAllViews();
-      showToast(`Total Interest Pool: ฿${calculatedTotalInterest.toFixed(2)} distributed equally.`);
+      showToast(`Total Interest Pool: ฿${calculatedTotalInterest.toFixed(2)} distributed by months of membership.`);
     }
 
     // NOTICE GENERATOR WITH GREEN CHECK (✅) — Member IDs only
@@ -2538,7 +2669,7 @@
         summary += "No registered accounts yet.";
       } else {
         summary += `MEMBER SHARE CONTRIBUTIONS (${fmtTHB(SHARE_PER_ACCOUNT)} per account)\n`;
-        list.forEach((acc, index) => {
+        list.filter(a => isAccountActiveInCycle(a, activeMonthVal)).forEach((acc, index) => {
           const st = getAccountShareStatus(acc, activeMonthVal);
           const mark = st.settled ? "✅" : (st.partial ? `[ ] (paid ${fmtTHB(st.paid)})` : "[ ]");
           summary += `${index + 1}. ${acc.id} - ${fmtTHB(SHARE_PER_ACCOUNT)} ${mark}\n`;
@@ -2554,10 +2685,19 @@
           });
         }
 
+        const catchRows = list.map(acc => ({ acc, rem: getCatchUpRemaining(acc) })).filter(x => x.rem > 0);
+        if (catchRows.length > 0) {
+          summary += `\n----------------------------------\n\nCATCH-UP SHARES DUE (NEW ACCOUNTS)\n`;
+          catchRows.forEach(({ acc, rem }, index) => {
+            summary += `${index + 1}. ${acc.id} - ${fmtTHB(rem)}\n`;
+          });
+        }
+
         const c = computeCollection(activeMonthVal);
         summary += `\n----------------------------------\nTOTAL BREAKDOWN\n`;
         summary += `• Total Share Contribution: ${fmtTHB(c.shareCollectable)}\n`;
         summary += `• Total Loan Collection: ${fmtTHB(c.loanCollectable)}\n`;
+        if (c.catchUp > 0) summary += `• Total Catch-up Shares: ${fmtTHB(c.catchUp)}\n`;
         summary += `• TOTAL FUNDS: ${fmtTHB(c.grandCollectable)}\n`;
       }
 
@@ -2583,7 +2723,7 @@
         const currentMemberVal = memberSelect.value;
         memberSelect.innerHTML = '<option value="">-- Select Member --</option>';
         getUniqueMemberNames().forEach(name => {
-          const n = getMemberAccountsByName(name).length;
+          const n = getMemberActiveAccounts(name, M).length;
           memberSelect.innerHTML += `<option value="${name}">${name} — ${n} account${n === 1 ? '' : 's'} (฿${(n * SHARE_PER_ACCOUNT).toLocaleString()})</option>`;
         });
         if (currentMemberVal) memberSelect.value = currentMemberVal;
@@ -2600,13 +2740,17 @@
             if (!info && !(acc.loanBalance > 0) && acc.id !== currentAccVal) return; // only accounts that owe
             const dueTxt = info ? ` — Due ${fmtTHB(info.remaining > 0 ? info.remaining : info.total)}${info.remaining <= 0 ? ' (paid)' : ''}` : '';
             html += `<option value="${acc.id}">${acc.id} — ${acc.name}${dueTxt}</option>`;
+          } else if (type === 'Catch-up Share') {
+            const rem = getCatchUpRemaining(acc);
+            if (rem <= 0 && acc.id !== currentAccVal) return; // only accounts that still owe catch-up
+            html += `<option value="${acc.id}">${acc.id} — ${acc.name} — Catch-up due ${fmtTHB(rem)}</option>`;
           } else {
             html += `<option value="${acc.id}">${acc.id} - ${acc.name}</option>`;
           }
           count++;
         });
-        const head = (type === 'Loan Repayment' && count === 0)
-          ? '<option value="">-- No accounts with active loans --</option>'
+        const head = ((type === 'Loan Repayment' || type === 'Catch-up Share') && count === 0)
+          ? `<option value="">-- ${type === 'Catch-up Share' ? 'No accounts owe catch-up shares' : 'No accounts with active loans'} --</option>`
           : '<option value="">-- Select Member ID --</option>';
         accSelect.innerHTML = head + html;
         if (currentAccVal && accounts[currentAccVal]) accSelect.value = currentAccVal;
