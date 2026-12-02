@@ -146,6 +146,25 @@
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen antialiased flex flex-col md:flex-row">
 
+  <!-- Sign-in screen: covers the app until a valid session exists -->
+  <div id="login-overlay" class="fixed inset-0 z-[100] bg-slate-950 flex items-center justify-center p-4">
+    <div class="w-full max-w-sm bg-slate-900 border border-slate-800 rounded-2xl p-8 space-y-6 text-center shadow-2xl">
+      <img src="/logo.png" alt="FundSquad Co-Op Logo" class="w-16 h-16 rounded-2xl mx-auto object-cover">
+      <div>
+        <h1 class="text-xl font-extrabold text-white">FundSquad Co-Op</h1>
+        <p class="text-sm text-slate-400 mt-1">Sign in with your approved Google account</p>
+      </div>
+      <div id="google-btn" class="flex justify-center min-h-[44px]"></div>
+      <p id="login-msg" role="alert" class="text-xs text-slate-400 min-h-[1.25rem]">Checking sign-in…</p>
+      <p class="text-[11px] text-slate-500">Access is by invitation only. Ask the admin to add your Google email.</p>
+    </div>
+  </div>
+
+  <!-- Inactivity warning -->
+  <div id="idle-banner" class="hidden fixed top-3 left-1/2 -translate-x-1/2 z-[90] bg-amber-500/10 border border-amber-500/30 text-amber-400 text-xs font-semibold px-4 py-2.5 rounded-xl shadow-xl backdrop-blur">
+    You will be signed out in 1 minute because of inactivity. Move your mouse or tap to stay signed in.
+  </div>
+
   <!-- Left Sidebar Navigation -->
   <aside class="hidden md:flex w-64 bg-slate-900 border-r border-slate-800 flex-shrink-0 flex-col justify-between p-4 sticky top-0 md:h-screen z-50">
     <div class="space-y-6">
@@ -194,16 +213,29 @@
         <button id="btn-tab-notice" onclick="switchTab('tab-notice')" class="tab-btn w-full text-left text-slate-400 hover:bg-slate-800/60 hover:text-slate-200 px-3.5 py-2.5 rounded-xl text-xs font-semibold transition flex items-center gap-2.5">
           <span>📢</span> Notice Generator
         </button>
+        <button id="btn-tab-users" onclick="switchTab('tab-users')" class="admin-only hidden tab-btn w-full text-left text-slate-400 hover:bg-slate-800/60 hover:text-slate-200 px-3.5 py-2.5 rounded-xl text-xs font-semibold transition flex items-center gap-2.5">
+          <span>👥</span> Users &amp; Access
+        </button>
+        <button id="btn-tab-audit" onclick="switchTab('tab-audit')" class="admin-only hidden tab-btn w-full text-left text-slate-400 hover:bg-slate-800/60 hover:text-slate-200 px-3.5 py-2.5 rounded-xl text-xs font-semibold transition flex items-center gap-2.5">
+          <span>🧾</span> Audit Log
+        </button>
       </nav>
     </div>
 
     <!-- Sidebar Footer Actions -->
     <div class="pt-4 border-t border-slate-800 space-y-2">
+      <div id="user-chip" class="hidden px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-xs space-y-0.5">
+        <p id="user-name" class="font-semibold text-white truncate"></p>
+        <p class="flex items-center justify-between gap-2">
+          <span id="user-role" class="text-indigo-400 font-semibold"></span>
+          <button onclick="logout()" class="text-slate-400 hover:text-white underline">Log out</button>
+        </p>
+      </div>
       <button id="theme-toggle" onclick="toggleTheme()" class="w-full bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-semibold px-3 py-2 rounded-xl transition flex items-center justify-center gap-1.5">🌙 Dark mode</button>
       <a href="https://docs.google.com/spreadsheets/d/1m7CPy8srcmMCjC98cEwx86an09_n5fn2hWUGR6L9AQ8/edit" target="_blank" class="w-full bg-emerald-600/90 hover:bg-emerald-500 text-white text-xs font-semibold px-3 py-2 rounded-xl transition shadow-md flex items-center justify-center gap-1.5">
         📊 Open Sheets Record
       </a>
-      <button onclick="confirmResetCycle()" class="w-full bg-rose-950/60 hover:bg-rose-900 text-rose-300 border border-rose-800/60 text-xs font-semibold px-3 py-1.5 rounded-xl transition text-center">
+      <button onclick="confirmResetCycle()" class="admin-only hidden w-full bg-rose-950/60 hover:bg-rose-900 text-rose-300 border border-rose-800/60 text-xs font-semibold px-3 py-1.5 rounded-xl transition text-center">
         ⚠️ Reset Cycle
       </button>
     </div>
@@ -224,9 +256,14 @@
       <div class="relative">
         <button onclick="toggleMobileMenu(event)" aria-label="More options" class="w-9 h-9 rounded-xl bg-slate-800 text-slate-200 text-lg flex items-center justify-center">⋯</button>
         <div id="mobile-menu" class="hidden absolute right-0 mt-2 w-52 bg-slate-900 border border-slate-700 rounded-xl shadow-2xl p-2 space-y-2">
+          <div id="user-chip-m" class="hidden px-3 py-2 rounded-lg bg-slate-800 border border-slate-700 text-xs">
+            <p id="user-name-m" class="font-semibold text-white truncate"></p>
+            <p id="user-role-m" class="text-indigo-400 font-semibold"></p>
+          </div>
           <button id="theme-toggle-m" onclick="toggleMobileMenu(event); toggleTheme()" class="w-full bg-slate-800 text-slate-200 border border-slate-700 text-xs font-semibold px-3 py-2.5 rounded-lg">🌙 Dark mode</button>
+          <button onclick="toggleMobileMenu(event); logout()" class="w-full bg-slate-800 text-slate-200 border border-slate-700 text-xs font-semibold px-3 py-2.5 rounded-lg">Log out</button>
           <a href="https://docs.google.com/spreadsheets/d/1m7CPy8srcmMCjC98cEwx86an09_n5fn2hWUGR6L9AQ8/edit" target="_blank" class="block w-full bg-emerald-600/90 text-white text-xs font-semibold px-3 py-2.5 rounded-lg text-center">📊 Open Sheets Record</a>
-          <button onclick="toggleMobileMenu(event); confirmResetCycle()" class="w-full bg-rose-950/60 text-rose-300 border border-rose-800/60 text-xs font-semibold px-3 py-2.5 rounded-lg">⚠️ Reset Cycle</button>
+          <button onclick="toggleMobileMenu(event); confirmResetCycle()" class="admin-only hidden w-full bg-rose-950/60 text-rose-300 border border-rose-800/60 text-xs font-semibold px-3 py-2.5 rounded-lg">⚠️ Reset Cycle</button>
         </div>
       </div>
     </div>
@@ -243,6 +280,8 @@
     <button id="mbtn-tab-calc" onclick="switchTab('tab-calc')" class="mtab-btn flex-shrink-0 w-[76px] flex flex-col items-center gap-0.5 py-2 rounded-xl text-[10px] font-semibold transition text-slate-400"><span class="text-lg leading-none">🧮</span>Calculator</button>
     <button id="mbtn-tab-logs" onclick="switchTab('tab-logs')" class="mtab-btn flex-shrink-0 w-[76px] flex flex-col items-center gap-0.5 py-2 rounded-xl text-[10px] font-semibold transition text-slate-400"><span class="text-lg leading-none">📝</span>Logs</button>
     <button id="mbtn-tab-notice" onclick="switchTab('tab-notice')" class="mtab-btn flex-shrink-0 w-[76px] flex flex-col items-center gap-0.5 py-2 rounded-xl text-[10px] font-semibold transition text-slate-400"><span class="text-lg leading-none">📢</span>Notices</button>
+    <button id="mbtn-tab-users" onclick="switchTab('tab-users')" class="admin-only hidden mtab-btn flex-shrink-0 w-[76px] flex flex-col items-center gap-0.5 py-2 rounded-xl text-[10px] font-semibold transition text-slate-400"><span class="text-lg leading-none">👥</span>Users</button>
+    <button id="mbtn-tab-audit" onclick="switchTab('tab-audit')" class="admin-only hidden mtab-btn flex-shrink-0 w-[76px] flex flex-col items-center gap-0.5 py-2 rounded-xl text-[10px] font-semibold transition text-slate-400"><span class="text-lg leading-none">🧾</span>Audit</button>
   </nav>
 
   <!-- Main Content Wrapper -->
@@ -840,6 +879,70 @@
         </div>
       </div>
 
+
+      <!-- TAB: USERS & ACCESS (admin) -->
+      <div id="tab-users" class="tab-content hidden space-y-6">
+        <div class="bg-slate-900/60 p-6 rounded-2xl border border-slate-800 space-y-4">
+          <div>
+            <h2 class="font-bold text-base text-white">Add a person</h2>
+            <p class="text-xs text-slate-400">They sign in with this Google email. <span class="text-white font-semibold">Treasurers</span> can record payments, loans and repayments. <span class="text-white font-semibold">Admins</span> can also manage users and read the audit log.</p>
+          </div>
+          <form id="user-form" onsubmit="addUser(event)" class="grid grid-cols-1 sm:grid-cols-3 gap-4 items-end">
+            <div class="sm:col-span-1">
+              <label for="user-email" class="block text-xs text-slate-400 font-medium mb-1">Google email</label>
+              <input id="user-email" type="email" required placeholder="treasurer@gmail.com" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500">
+            </div>
+            <div>
+              <label for="user-role-select" class="block text-xs text-slate-400 font-medium mb-1">Role</label>
+              <select id="user-role-select" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500">
+                <option value="treasurer">Treasurer</option>
+                <option value="admin">Admin</option>
+              </select>
+            </div>
+            <button type="submit" class="bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-sm px-6 py-2.5 rounded-xl transition shadow-lg shadow-indigo-600/20">Add person</button>
+          </form>
+        </div>
+        <div class="bg-slate-900/60 rounded-2xl border border-slate-800 overflow-hidden">
+          <div class="p-4 border-b border-slate-800"><h2 class="font-bold text-base text-white">People with access</h2></div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm text-slate-300">
+              <thead class="bg-slate-950 text-xs text-slate-400 uppercase tracking-wider border-b border-slate-800">
+                <tr><th class="p-3">Email</th><th class="p-3">Name</th><th class="p-3">Role</th><th class="p-3">Status</th><th class="p-3">Last sign-in</th><th class="p-3 text-right">Actions</th></tr>
+              </thead>
+              <tbody id="users-body" class="divide-y divide-slate-800/50"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB: AUDIT LOG (admin) -->
+      <div id="tab-audit" class="tab-content hidden space-y-6">
+        <div class="bg-slate-900/60 p-6 rounded-2xl border border-slate-800 space-y-4">
+          <div>
+            <h2 class="font-bold text-base text-white">Audit Log</h2>
+            <p class="text-xs text-slate-400">Who signed in and what they changed. Names and times are stamped by the server.</p>
+          </div>
+          <div class="flex flex-wrap gap-3 items-center">
+            <input id="audit-q" type="search" placeholder="Search person, action or detail" onkeydown="if(event.key==='Enter') loadAudit(true)" class="flex-1 min-w-[200px] w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500">
+            <button type="button" onclick="loadAudit(true)" class="bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-sm px-5 py-2.5 rounded-xl transition">Search / Refresh</button>
+          </div>
+        </div>
+        <div class="bg-slate-900/60 rounded-2xl border border-slate-800 overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm text-slate-300">
+              <thead class="bg-slate-950 text-xs text-slate-400 uppercase tracking-wider border-b border-slate-800">
+                <tr><th class="p-3">When</th><th class="p-3">Who</th><th class="p-3">What</th><th class="p-3">Detail</th></tr>
+              </thead>
+              <tbody id="audit-body" class="divide-y divide-slate-800/50"></tbody>
+            </table>
+          </div>
+          <div class="p-3 border-t border-slate-800 flex items-center justify-between">
+            <p id="audit-count" class="text-xs text-slate-400"></p>
+            <button id="audit-more" type="button" onclick="loadAudit(false)" class="hidden bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-semibold px-4 py-2 rounded-xl transition">Load older</button>
+          </div>
+        </div>
+      </div>
+
     </main>
   </div>
 
@@ -871,15 +974,14 @@
       updateThemeButtons();
       checkSabbath();
       updateCyclePeriod();
-      loadCloudData();
+      try { localStorage.removeItem('fs_passcode'); } catch (e) {}
+      initAuth();
     });
 
     function goToCurrentCycle() {
       const el = document.getElementById('active-month');
       if (!el) return;
-      const n = new Date();
-      const today = `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}-${String(n.getDate()).padStart(2, '0')}`;
-      el.value = monthOfDate(today);
+      el.value = cycleStartMonth || '2026-11';
       onActiveMonthChange();
     }
 
@@ -913,25 +1015,366 @@
     let saving = false;
     let savePending = false;
 
-    function authHeaders() {
-      const p = localStorage.getItem('fs_passcode');
-      const h = { 'Content-Type': 'application/json' };
-      if (p) h['x-passcode'] = p;
-      return h;
+    // ---------- Sign-in, roles, idle timeout ----------
+    let currentUser = null;
+    let gsiLoading = null;
+    const IDLE_LIMIT_MS = 20 * 60 * 1000;   // sign out after 20 minutes without activity
+    const IDLE_WARN_MS = 60 * 1000;         // warn one minute before
+    let lastActivity = Date.now();
+    let lastPing = 0;
+    let idleTimer = null;
+    let auditSnapshot = null;
+    let pendingAudit = [];
+
+    function escHtml(v) {
+      return String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    function setLoginMessage(text, isError = true) {
+      const el = document.getElementById('login-msg');
+      if (!el) return;
+      el.textContent = text || '';
+      el.className = 'text-xs min-h-[1.25rem] ' + (isError ? 'text-rose-400' : 'text-slate-400');
+    }
+
+    function loadGsi() {
+      if (window.google && google.accounts && google.accounts.id) return Promise.resolve();
+      if (!gsiLoading) {
+        gsiLoading = new Promise((resolve, reject) => {
+          const sc = document.createElement('script');
+          sc.src = 'https://accounts.google.com/gsi/client';
+          sc.async = true; sc.defer = true;
+          sc.onload = resolve;
+          sc.onerror = () => { gsiLoading = null; reject(new Error('Could not load Google sign-in. Check your connection.')); };
+          document.head.appendChild(sc);
+        });
+      }
+      return gsiLoading;
+    }
+
+    async function renderGoogleButton() {
+      const holder = document.getElementById('google-btn');
+      if (!holder) return;
+      try {
+        const cfgRes = await fetch('/api/auth/config', { cache: 'no-store' });
+        const cfg = await cfgRes.json();
+        if (!cfg.clientId) { setLoginMessage('Google sign-in is not configured on the server (GOOGLE_CLIENT_ID is missing).'); return; }
+        await loadGsi();
+        google.accounts.id.initialize({ client_id: cfg.clientId, callback: handleGoogleCredential, auto_select: false, ux_mode: 'popup' });
+        holder.innerHTML = '';
+        google.accounts.id.renderButton(holder, { theme: 'outline', size: 'large', text: 'signin_with', shape: 'pill', width: 280 });
+      } catch (e) {
+        setLoginMessage(e.message || 'Could not start Google sign-in.');
+      }
+    }
+
+    // Wipes everything held in this browser so nothing is left on a shared device
+    function clearLocalSession() {
+      currentUser = null;
+      cloudLoaded = false;
+      accounts = {};
+      transactions = [];
+      auditSnapshot = null;
+      pendingAudit = [];
+      try { localStorage.removeItem('fs_accounts'); localStorage.removeItem('fs_transactions'); } catch (e) {}
+      if (idleTimer) { clearInterval(idleTimer); idleTimer = null; }
+      ['user-chip', 'user-chip-m'].forEach(id => { const el = document.getElementById(id); if (el) el.classList.add('hidden'); });
+      document.querySelectorAll('.admin-only').forEach(el => el.classList.add('hidden'));
+      const banner = document.getElementById('idle-banner');
+      if (banner) banner.classList.add('hidden');
+      try { refreshAllViews(); } catch (e) { /* views may not be ready */ }
+    }
+
+    function showLogin(message, isError = true) {
+      clearLocalSession();
+      const overlay = document.getElementById('login-overlay');
+      if (overlay) overlay.classList.remove('hidden');
+      setLoginMessage(message || '', isError);
+      renderGoogleButton();
+    }
+
+    async function initAuth() {
+      try {
+        const res = await fetch('/api/auth/me', { credentials: 'same-origin', cache: 'no-store' });
+        if (res.ok) { onSignedIn(await res.json()); return; }
+        if (res.status === 401) { showLogin('', false); return; }
+        showLogin('Sign-in is not set up on the server yet (error ' + res.status + '). Deploy the updated server first.');
+      } catch (e) {
+        showLogin('Cannot reach the server. Check your connection and refresh the page.');
+      }
+    }
+
+    async function handleGoogleCredential(resp) {
+      setLoginMessage('Signing in…', false);
+      try {
+        const res = await fetch('/api/auth/google', {
+          method: 'POST', credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ credential: resp.credential })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok) { onSignedIn(data); return; }
+        if (res.status === 403) setLoginMessage((data.email || 'This Google account') + ' is not on the approved list. Ask the admin to add it.');
+        else if (res.status === 429) setLoginMessage('Too many attempts. Wait a few minutes and try again.');
+        else setLoginMessage('Sign-in failed. Please try again.');
+      } catch (e) {
+        setLoginMessage('Cannot reach the server. Check your connection.');
+      }
+    }
+
+    function onSignedIn(user) {
+      currentUser = user;
+      const overlay = document.getElementById('login-overlay');
+      if (overlay) overlay.classList.add('hidden');
+      applyRoleUI();
+      lastActivity = Date.now();
+      lastPing = Date.now();
+      startIdleWatch();
+      loadCloudData();
+    }
+
+    function applyRoleUI() {
+      const admin = !!(currentUser && currentUser.role === 'admin');
+      document.querySelectorAll('.admin-only').forEach(el => el.classList.toggle('hidden', !admin));
+      const roleLabel = admin ? 'Admin' : 'Treasurer';
+      const name = currentUser ? (currentUser.name || currentUser.email) : '';
+      [['user-chip', 'user-name', 'user-role'], ['user-chip-m', 'user-name-m', 'user-role-m']].forEach(([chip, n, r]) => {
+        const c = document.getElementById(chip), ne = document.getElementById(n), re = document.getElementById(r);
+        if (c) c.classList.remove('hidden');
+        if (ne) ne.textContent = name;
+        if (re) re.textContent = roleLabel;
+      });
+    }
+
+    async function logout(message) {
+      try {
+        await fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' } });
+      } catch (e) { /* offline: the cookie still expires on its own */ }
+      if (window.google && google.accounts && google.accounts.id) google.accounts.id.disableAutoSelect();
+      showLogin(typeof message === 'string' ? message : 'You have been signed out.', false);
+    }
+
+    // ----- inactivity: warn at 19 minutes, sign out at 20 -----
+    function markActivity() {
+      if (!currentUser) return;
+      const now = Date.now();
+      lastActivity = now;
+      const banner = document.getElementById('idle-banner');
+      if (banner && !banner.classList.contains('hidden')) banner.classList.add('hidden');
+      if (now - lastPing > 60000) {   // tell the server this person is still here (at most once a minute)
+        lastPing = now;
+        fetch('/api/auth/ping', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' } })
+          .then(r => { if (r.status === 401) showLogin('Your session has ended. Please sign in again.'); })
+          .catch(() => {});
+      }
+    }
+    ['mousemove', 'keydown', 'click', 'touchstart', 'scroll'].forEach(ev =>
+      document.addEventListener(ev, markActivity, { passive: true }));
+
+    function startIdleWatch() {
+      if (idleTimer) clearInterval(idleTimer);
+      idleTimer = setInterval(() => {
+        if (!currentUser) return;
+        const idle = Date.now() - lastActivity;
+        const banner = document.getElementById('idle-banner');
+        if (idle >= IDLE_LIMIT_MS) {
+          logout('You were signed out after 20 minutes of inactivity.');
+        } else if (idle >= IDLE_LIMIT_MS - IDLE_WARN_MS && banner) {
+          banner.classList.remove('hidden');
+        }
+      }, 5000);
+    }
+
+    // ----- audit trail: describe what changed on each save; the server stamps who and when -----
+    function takeSnapshot() {
+      return { accounts: JSON.parse(JSON.stringify(accounts)), transactions: JSON.parse(JSON.stringify(transactions)) };
+    }
+    function txSig(t) {
+      return JSON.stringify([t.type, t.accId || '', t.memberName || '', Number(t.amount) || 0, t.date || '', t.termMonths || '', t.guarantor || '']);
+    }
+    function txLabel(t) {
+      return `${t.type} ${fmtTHB(t.amount)} · ${t.accId || t.memberName || '?'} · ${t.date || ''}`;
+    }
+    function computeAuditEvents(prev, next) {
+      const ev = [];
+      const pAcc = prev.accounts || {}, nAcc = next.accounts || {};
+      const pTx = prev.transactions || [], nTx = next.transactions || [];
+
+      if (Object.keys(nAcc).length === 0 && nTx.length === 0 && (Object.keys(pAcc).length > 0 || pTx.length > 0)) {
+        ev.push({ action: 'reset', detail: `All data was reset (${Object.keys(pAcc).length} accounts and ${pTx.length} transactions removed)` });
+        return ev;
+      }
+
+      const accLabel = a => `${a.id || '?'} (${a.name || 'no name'})`;
+      const addedK = Object.keys(nAcc).filter(k => !(k in pAcc));
+      const removedK = Object.keys(pAcc).filter(k => !(k in nAcc));
+      if (addedK.length && addedK.length === removedK.length && addedK.length <= 3) {
+        removedK.forEach((k, i) => ev.push({ action: 'edited', detail: `Changed Member ID ${accLabel(pAcc[k])} → ${accLabel(nAcc[addedK[i]])}` }));
+      } else {
+        if (addedK.length > 5) ev.push({ action: 'added', detail: `Added ${addedK.length} accounts` });
+        else addedK.forEach(k => ev.push({ action: 'added', detail: `Added account ${accLabel(nAcc[k])}` }));
+        if (removedK.length > 5) ev.push({ action: 'deleted', detail: `Deleted ${removedK.length} accounts` });
+        else removedK.forEach(k => ev.push({ action: 'deleted', detail: `Deleted account ${accLabel(pAcc[k])}` }));
+      }
+      Object.keys(nAcc).filter(k => k in pAcc).forEach(k => {
+        const a = pAcc[k], b = nAcc[k], ch = [];
+        if ((a.name || '') !== (b.name || '')) ch.push(`name "${a.name || ''}" → "${b.name || ''}"`);
+        if ((a.shareAdjustment || 0) !== (b.shareAdjustment || 0)) ch.push(`share correction ${fmtTHB(a.shareAdjustment || 0)} → ${fmtTHB(b.shareAdjustment || 0)}`);
+        if ((a.joinCycle || '') !== (b.joinCycle || '')) ch.push(`joined cycle ${a.joinCycle || '—'} → ${b.joinCycle || '—'}`);
+        if ((a.catchUpDue || 0) !== (b.catchUpDue || 0)) ch.push(`catch-up due ${fmtTHB(a.catchUpDue || 0)} → ${fmtTHB(b.catchUpDue || 0)}`);
+        if (ch.length) ev.push({ action: 'edited', detail: `Edited account ${accLabel(b)}: ${ch.join('; ')}` });
+      });
+      if (Object.keys(nAcc).some(k => k in pAcc && Math.abs((pAcc[k].dividends || 0) - (nAcc[k].dividends || 0)) > 0.005)) {
+        ev.push({ action: 'recalculated', detail: 'Recalculated interest payouts' });
+      }
+
+      // transactions: compare as multisets so reordering is ignored
+      const count = list => { const m = new Map(); list.forEach(t => m.set(txSig(t), (m.get(txSig(t)) || 0) + 1)); return m; };
+      const pc = count(pTx), nc = count(nTx);
+      const addedT = [], removedT = [];
+      nTx.forEach(t => { const s = txSig(t); if ((pc.get(s) || 0) > 0) pc.set(s, pc.get(s) - 1); else addedT.push(t); });
+      const nc2 = count(nTx);
+      pTx.forEach(t => { const s = txSig(t); if ((nc2.get(s) || 0) > 0) nc2.set(s, nc2.get(s) - 1); else removedT.push(t); });
+      if (addedT.length === removedT.length && addedT.length > 0 && addedT.length <= 3) {
+        removedT.forEach((t, i) => ev.push({ action: 'edited', detail: `Edited transaction: ${txLabel(t)} → ${txLabel(addedT[i])}` }));
+      } else {
+        if (addedT.length > 5) ev.push({ action: 'added', detail: `Added ${addedT.length} transactions` });
+        else addedT.forEach(t => ev.push({ action: 'added', detail: `Added transaction: ${txLabel(t)}` }));
+        if (removedT.length > 5) ev.push({ action: 'deleted', detail: `Deleted ${removedT.length} transactions` });
+        else removedT.forEach(t => ev.push({ action: 'deleted', detail: `Deleted transaction: ${txLabel(t)}` }));
+      }
+      return ev;
+    }
+
+    function recordAuditChanges() {
+      const now = takeSnapshot();
+      if (auditSnapshot) {
+        const evs = computeAuditEvents(auditSnapshot, now);
+        if (evs.length) { pendingAudit.push(...evs); flushAudit(); }
+      }
+      auditSnapshot = now;
+    }
+
+    async function flushAudit() {
+      if (!pendingAudit.length || !currentUser) return;
+      const batch = pendingAudit.slice(0, 50);
+      try {
+        const res = await apiFetch('/api/audit', { method: 'POST', body: JSON.stringify({ events: batch }) });
+        if (res.ok) pendingAudit = pendingAudit.slice(batch.length);
+      } catch (e) { /* kept in memory and retried after the next save */ }
+    }
+
+    // ----- Users & Access (admin) -----
+    async function loadUsers() {
+      try {
+        const res = await apiFetch('/api/users');
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        renderUsers((await res.json()).users || []);
+      } catch (e) {
+        showToast('Could not load users.', 'error');
+      }
+    }
+
+    function renderUsers(list) {
+      const body = document.getElementById('users-body');
+      if (!body) return;
+      const me = currentUser ? currentUser.email : '';
+      body.innerHTML = list.map(u => {
+        const locked = u.owner || u.email === me;
+        const roleCell = u.owner
+          ? '<span class="px-2 py-0.5 text-xs font-semibold rounded-full bg-indigo-600/10 text-indigo-400 border border-indigo-500/20">Admin (owner)</span>'
+          : `<select ${locked ? 'disabled' : ''} onchange="setUserRole('${escHtml(u.email)}', this.value)" class="bg-slate-800 border border-slate-700 rounded-lg px-2 py-1 text-xs text-white">
+               <option value="treasurer" ${u.role === 'treasurer' ? 'selected' : ''}>Treasurer</option>
+               <option value="admin" ${u.role === 'admin' ? 'selected' : ''}>Admin</option></select>`;
+        const status = u.active
+          ? '<span class="px-2 py-0.5 text-xs font-semibold rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">Active</span>'
+          : '<span class="px-2 py-0.5 text-xs font-semibold rounded-full bg-slate-800 text-slate-400 border border-slate-700">Removed</span>';
+        const last = u.lastLoginAt ? new Date(u.lastLoginAt).toLocaleString() : (u.owner ? '—' : 'Not yet');
+        const action = locked ? '<span class="text-xs text-slate-500">' + (u.owner ? 'Owner' : 'You') + '</span>'
+          : (u.active
+            ? `<button onclick="removeUser('${escHtml(u.email)}')" class="bg-rose-950/60 hover:bg-rose-900 text-rose-300 border border-rose-800 text-xs px-2.5 py-1 rounded-lg transition">Remove</button>`
+            : `<button onclick="restoreUser('${escHtml(u.email)}')" class="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs px-2.5 py-1 rounded-lg transition">Restore</button>`);
+        return `<tr class="hover:bg-slate-800/30 transition">
+          <td class="p-3 font-semibold text-white">${escHtml(u.email)}</td>
+          <td class="p-3">${escHtml(u.name || '')}</td>
+          <td class="p-3">${roleCell}</td>
+          <td class="p-3">${status}</td>
+          <td class="p-3 text-xs text-slate-400">${escHtml(last)}</td>
+          <td class="p-3 text-right">${action}</td></tr>`;
+      }).join('') || '<tr><td colspan="6" class="p-4 text-center text-slate-500">No users yet.</td></tr>';
+    }
+
+    async function userRequest(url, method, body, okMsg) {
+      try {
+        const res = await apiFetch(url, { method, body: body ? JSON.stringify(body) : undefined });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          const msgs = { bad_email: 'That email address is not valid.', already_owner: 'That person is already an owner.', owner_locked: 'Owner accounts cannot be changed here.', cannot_edit_self: 'You cannot change your own access.', admin_only: 'Only an admin can do that.' };
+          showToast(msgs[data.error] || 'Could not save that change.', 'error');
+          return false;
+        }
+        showToast(okMsg);
+        await loadUsers();
+        return true;
+      } catch (e) { return false; }
+    }
+    async function addUser(e) {
+      e.preventDefault();
+      const email = document.getElementById('user-email').value.trim();
+      const role = document.getElementById('user-role-select').value;
+      if (await userRequest('/api/users', 'POST', { email, role }, `${email} can now sign in as ${role}.`)) {
+        document.getElementById('user-email').value = '';
+      }
+    }
+    function setUserRole(email, role) { return userRequest('/api/users/' + encodeURIComponent(email), 'PATCH', { role }, `Role updated for ${email}.`); }
+    function removeUser(email) {
+      if (!confirm(`Remove ${email}? They will be signed out immediately and will not be able to sign in again.`)) return;
+      return userRequest('/api/users/' + encodeURIComponent(email), 'DELETE', null, `${email} was removed.`);
+    }
+    function restoreUser(email) { return userRequest('/api/users/' + encodeURIComponent(email), 'PATCH', { active: true }, `${email} has access again.`); }
+
+    // ----- Audit Log (admin) -----
+    let auditOldest = null;
+    async function loadAudit(reset) {
+      const body = document.getElementById('audit-body');
+      if (!body) return;
+      if (reset) { body.innerHTML = ''; auditOldest = null; }
+      const q = (document.getElementById('audit-q') || {}).value || '';
+      let url = '/api/audit?limit=100' + (q ? '&q=' + encodeURIComponent(q) : '') + (auditOldest ? '&before=' + encodeURIComponent(auditOldest) : '');
+      try {
+        const res = await apiFetch(url);
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const events = (await res.json()).events || [];
+        const tone = a => /denied|failed|deleted|removed|reset/.test(a) ? 'bg-rose-500/10 text-rose-400 border-rose-500/20'
+          : /added|login$/.test(a) ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
+          : /edited|updated|recalculated/.test(a) ? 'bg-amber-500/10 text-amber-400 border-amber-500/20'
+          : 'bg-slate-800 text-slate-300 border-slate-700';
+        body.innerHTML += events.map(e => `<tr class="hover:bg-slate-800/30 transition">
+          <td class="p-3 text-xs text-slate-400 whitespace-nowrap">${escHtml(new Date(e.at).toLocaleString())}</td>
+          <td class="p-3 text-xs font-semibold text-white">${escHtml(e.email || '—')}${e.role ? `<div class="font-normal text-slate-500">${escHtml(e.role)}</div>` : ''}</td>
+          <td class="p-3"><span class="px-2 py-0.5 text-xs font-semibold rounded-full border ${tone(e.action)}">${escHtml(String(e.action).replace('_', ' '))}</span></td>
+          <td class="p-3 text-xs">${escHtml(e.detail)}</td></tr>`).join('');
+        if (events.length) auditOldest = events[events.length - 1].at;
+        const more = document.getElementById('audit-more');
+        if (more) more.classList.toggle('hidden', events.length < 100);
+        const shown = body.children.length;
+        document.getElementById('audit-count').textContent = shown ? `${shown} entr${shown === 1 ? 'y' : 'ies'} shown` : 'No entries found.';
+        if (!shown) body.innerHTML = '<tr><td colspan="4" class="p-4 text-center text-slate-500">No entries found.</td></tr>';
+      } catch (e) {
+        showToast('Could not load the audit log.', 'error');
+      }
     }
 
     async function apiFetch(url, options = {}) {
-      const run = () => fetch(url, { ...options, headers: authHeaders(), cache: 'no-store' });
-      let res = await run();
+      const res = await fetch(url, {
+        credentials: 'same-origin',
+        cache: 'no-store',
+        ...options,
+        headers: { 'Content-Type': 'application/json', ...(options.headers || {}) }
+      });
       if (res.status === 401) {
-        const p = prompt('Enter the FundSquad passcode:');
-        if (!p) throw new Error('Passcode required');
-        localStorage.setItem('fs_passcode', p);
-        res = await run();
-        if (res.status === 401) {
-          localStorage.removeItem('fs_passcode');
-          throw new Error('Wrong passcode');
-        }
+        showLogin('Your session has ended. Please sign in again.');
+        throw new Error('Login required');
       }
       return res;
     }
@@ -977,6 +1420,7 @@
           transactions = data.transactions || [];
           cloudLoaded = true;
           cacheLocally();
+          auditSnapshot = takeSnapshot();
         }
 
         recomputeAccountSharesFromTransactions();
@@ -1030,6 +1474,7 @@
           stateVersion = out.version;
         } while (savePending);
 
+        recordAuditChanges();
         updateSyncBadge(true, "Cloud Synced");
         return true;
       } catch (err) {
@@ -1126,7 +1571,9 @@
       'tab-loans': ['Active Loans', 'Loan schedule, monthly installments and repayments'],
       'tab-calc': ['Loan Calculator', 'Work out any loan’s monthly payments before you release it'],
       'tab-logs': ['Transaction Logs', 'Record, edit and review every transaction'],
-      'tab-notice': ['Notice Generator', 'Copy-ready summary for the group chat']
+      'tab-notice': ['Notice Generator', 'Copy-ready summary for the group chat'],
+      'tab-users': ['Users & Access', 'Who can sign in, and what they can do'],
+      'tab-audit': ['Audit Log', 'Sign-ins and changes, with who made them']
     };
 
     function updateThemeButtons() {
@@ -1147,6 +1594,7 @@
     }
 
     function switchTab(tabId) {
+      if ((tabId === 'tab-users' || tabId === 'tab-audit') && !(currentUser && currentUser.role === 'admin')) return;
       const t = TAB_TITLES[tabId];
       if (t) {
         const titleEl = document.getElementById('page-title');
@@ -1182,6 +1630,8 @@
         mNav.scrollTo({ left: mBtn.offsetLeft - (mNav.clientWidth - mBtn.clientWidth) / 2, behavior: 'smooth' });
       }
       window.scrollTo({ top: 0, behavior: 'smooth' });
+      if (tabId === 'tab-users') loadUsers();
+      if (tabId === 'tab-audit') loadAudit(true);
     }
 
     function toggleMobileMenu(e) {
@@ -1263,10 +1713,10 @@
 
     // Billing windows run 25th -> 5th, so the 6th..31st of a month belong to NEXT month's window
     function monthOfDate(dateStr) {
-      const [y, m, d] = String(dateStr || '').split('-').map(Number);
+      const [y, m] = String(dateStr || '').split('-').map(Number);
       if (!y || !m) return '';
-      let yy = y, mm = m;
-      if (d > 5) { mm += 1; if (mm > 12) { mm = 1; yy += 1; } }
+      let yy = y, mm = m + 1;
+      if (mm > 12) { mm = 1; yy += 1; }
       return `${yy}-${String(mm).padStart(2, '0')}`;
     }
 
@@ -1437,8 +1887,9 @@
       const pad = n => String(n).padStart(2, '0');
       const pm = m === 1 ? 12 : m - 1;
       const py = m === 1 ? y - 1 : y;
-      // plain text dates (no timezone conversion): 25th of previous month -> 5th of active month
-      return { startStr: `${py}-${pad(pm)}-25`, endStr: `${y}-${pad(m)}-05` };
+      const lastDayPrevMonth = new Date(py, pm, 0).getDate();
+      // Full previous month collection window (e.g., 2026-10-01 to 2026-10-31 for 2026-11 November sharing)
+      return { startStr: `${py}-${pad(pm)}-01`, endStr: `${py}-${pad(pm)}-${pad(lastDayPrevMonth)}` };
     }
 
     function isDateInBillingWindow(dateStr, activeMonthStr) {
@@ -2685,20 +3136,31 @@
           });
         }
 
-        const catchRows = list.map(acc => ({ acc, rem: getCatchUpRemaining(acc) })).filter(x => x.rem > 0);
+        const catchRows = list
+          .map(acc => {
+            const due = Number(acc.catchUpDue) || 0;
+            const paid = getCatchUpPaid(acc.id);
+            const rem = due > 0 ? Math.max(0, r2(due - paid)) : 0;
+            return { acc, due, paid, rem, isPaid: due > 0 && rem <= 0.005 };
+          })
+          .filter(x => x.due > 0);
+
         if (catchRows.length > 0) {
-          summary += `\n----------------------------------\n\nCATCH-UP SHARES DUE (NEW ACCOUNTS)\n`;
-          catchRows.forEach(({ acc, rem }, index) => {
-            summary += `${index + 1}. ${acc.id} - ${fmtTHB(rem)}\n`;
+          summary += `\n----------------------------------\n\nCATCH-UP SHARES (NEW ACCOUNTS)\n`;
+          catchRows.forEach(({ acc, due, isPaid }, index) => {
+            summary += `${index + 1}. ${acc.id} - ${fmtTHB(due)}${isPaid ? '✅' : ''}\n`;
           });
         }
 
         const c = computeCollection(activeMonthVal);
+        const totalCatchUpAll = catchRows.reduce((s, x) => s + x.due, 0);
+        const grandTotalNotice = c.shareCollectable + c.loanCollectable + totalCatchUpAll;
+
         summary += `\n----------------------------------\nTOTAL BREAKDOWN\n`;
-        summary += `• Total Share Contribution: ${fmtTHB(c.shareCollectable)}\n`;
-        summary += `• Total Loan Collection: ${fmtTHB(c.loanCollectable)}\n`;
-        if (c.catchUp > 0) summary += `• Total Catch-up Shares: ${fmtTHB(c.catchUp)}\n`;
-        summary += `• TOTAL FUNDS: ${fmtTHB(c.grandCollectable)}\n`;
+        summary += `- Total Share Contribution: ${fmtTHB(c.shareCollectable)}\n`;
+        summary += `- Total Loan Collection: ${fmtTHB(c.loanCollectable)}\n`;
+        if (totalCatchUpAll > 0) summary += `- Total Catch-up Shares: ${fmtTHB(totalCatchUpAll)}\n`;
+        summary += `- TOTAL FUNDS: ${fmtTHB(grandTotalNotice)}\n`;
       }
 
       const summaryBox = document.getElementById('group-summary-text');
