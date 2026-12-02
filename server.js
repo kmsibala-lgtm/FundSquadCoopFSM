@@ -280,7 +280,13 @@ app.get('/api/auth/me', (req, res) => {
   }
   res.json({ authenticated: true, user: req.user });
 });
-
+app.post('/api/auth/ping', (req, res) => {
+  res.json({
+    ok: true,
+    authenticated: Boolean(req.user),
+    user: req.user || null
+  });
+});
 app.post('/api/auth/google', wrap(async (req, res) => {
   const { credential, idToken } = req.body || {};
   const token = credential || idToken;
