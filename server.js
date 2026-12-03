@@ -9,6 +9,8 @@ const app = express();
 const PORT = process.env.PORT || 3000;
 const SESSION_COOKIE_NAME = 'fs_session';
 const googleClient = new OAuth2Client();
+const IDLE_MS = (Number(process.env.IDLE_MINUTES) || 30) * 60 * 1000;      // signed out after this long without activity
+const ABS_MS = (Number(process.env.SESSION_HOURS) || 12) * 60 * 60 * 1000; // hard limit even if active
 
 // ---------------------------------------------------------------
 // Middleware
@@ -152,26 +154,33 @@ function verifySession(token) {
   try {
     const data = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
     if (!data.exp || Date.now() > data.exp) return null;
+    // idle limit. Cookies issued before this version have no 'act' and are rejected, so everyone signs in once more.
+    if (!data.act || Date.now() - data.act > IDLE_MS) return null;
     return data;
   } catch {
     return null;
   }
 }
 
-function setSessionCookie(res, user) {
+function setSessionCookie(res, user, prev) {
   const isProd = process.env.NODE_ENV === 'production' || Boolean(process.env.VERCEL);
+  const now = Date.now();
+  const iat = prev && prev.iat ? prev.iat : now;   // keep the original sign-in time so the hard limit still counts
+  const exp = iat + ABS_MS;
   const token = signSession({
     email: user.email,
     name: user.name,
     role: user.role,
-    exp: Date.now() + 7 * 24 * 60 * 60 * 1000 // 7 days
+    iat,
+    act: now,
+    exp
   });
   res.cookie(SESSION_COOKIE_NAME, token, {
     httpOnly: true,
     sameSite: 'lax',
     secure: isProd,
     path: '/',
-    maxAge: 7 * 24 * 60 * 60 * 1000
+    maxAge: Math.max(0, exp - now)
   });
 }
 
@@ -188,35 +197,62 @@ function clearSessionCookie(res) {
 async function resolveCurrentUser(req) {
   const cookies = parseCookies(req);
   const session = verifySession(cookies[SESSION_COOKIE_NAME]);
-  if (!session || !session.email) return null;
+  if (!session || !session.email) return { user: null, session: null };
 
   const email = String(session.email).toLowerCase();
   const adminEmails = getAdminEmails();
   const dbUser = await CoOpUser.findOne({ email }).lean();
 
+  // Owners listed in ADMIN_EMAILS are always admin, whatever the database says
   if (adminEmails.includes(email)) {
     return {
-      email,
-      name: dbUser?.name || session.name || email,
-      picture: dbUser?.picture || '',
-      role: 'admin',
-      active: true
+      session,
+      user: {
+        email,
+        name: dbUser?.name || session.name || email,
+        picture: dbUser?.picture || '',
+        role: 'admin',
+        owner: true,
+        active: true
+      }
     };
   }
 
-  if (!dbUser || !dbUser.active) return null;
+  if (!dbUser || !dbUser.active) return { user: null, session: null };
   return {
-    email: dbUser.email,
-    name: dbUser.name || email,
-    picture: dbUser.picture || '',
-    role: dbUser.role === 'admin' ? 'admin' : 'treasurer',
-    active: true
+    session,
+    user: {
+      email: dbUser.email,
+      name: dbUser.name || email,
+      picture: dbUser.picture || '',
+      role: dbUser.role === 'admin' ? 'admin' : 'treasurer',
+      owner: false,
+      active: true
+    }
   };
+}
+
+// Blocks writes that come from another website
+function sameOriginOnly(req, res, next) {
+  if (['GET', 'HEAD', 'OPTIONS'].includes(req.method)) return next();
+  const origin = req.headers.origin;
+  if (origin) {
+    let host = '';
+    try { host = new URL(origin).host; } catch (e) { /* bad origin */ }
+    const mine = req.headers['x-forwarded-host'] || req.headers.host;
+    if (host !== mine) return res.status(403).json({ error: 'Cross-site request blocked' });
+  }
+  next();
 }
 
 async function attachUser(req, res, next) {
   try {
-    req.user = await resolveCurrentUser(req);
+    const { user, session } = await resolveCurrentUser(req);
+    req.user = user;
+    // Saving or pinging counts as activity; background polling (GET) does not keep the session alive
+    if (user && session && !['GET', 'HEAD', 'OPTIONS'].includes(req.method)) {
+      setSessionCookie(res, user, session);
+    }
     next();
   } catch (err) {
     next(err);
@@ -253,6 +289,26 @@ async function recordAudit(req, action, target = '', details = {}) {
   });
 }
 
+async function auditAnonymous(email, action, details = {}) {
+  try {
+    await AuditLog.create({ actorEmail: email || 'unknown', actorRole: 'none', action, target: email || '', details });
+  } catch (e) {
+    console.error('audit failed:', e.message);
+  }
+}
+
+const loginAttempts = new Map();
+function loginLimiter(req, res, next) {
+  const ip = String(req.headers['x-forwarded-for'] || req.socket?.remoteAddress || 'unknown').split(',')[0].trim();
+  const now = Date.now();
+  const recent = (loginAttempts.get(ip) || []).filter((t) => now - t < 10 * 60 * 1000);
+  if (recent.length >= 10) return res.status(429).json({ error: 'Too many sign-in attempts. Wait a few minutes.' });
+  recent.push(now);
+  loginAttempts.set(ip, recent);
+  next();
+}
+
+app.use('/api', sameOriginOnly);
 app.use('/api', attachUser);
 
 // ---------------------------------------------------------------
@@ -263,6 +319,8 @@ app.get('/api/health', (req, res) => {
     ok: true,
     dbState: mongoose.connection.readyState,
     googleAuthConfigured: Boolean(process.env.GOOGLE_CLIENT_ID),
+    sessionSecretConfigured: Boolean(process.env.SESSION_SECRET),
+    adminEmailsConfigured: getAdminEmails().length,
     authenticated: Boolean(req.user),
     time: new Date().toISOString()
   });
@@ -278,16 +336,15 @@ app.get('/api/auth/me', (req, res) => {
   if (!req.user) {
     return res.status(401).json({ authenticated: false, user: null });
   }
-  res.json({ authenticated: true, user: req.user });
+  // both shapes: data.user.role (nested) and data.role (flat) work
+  res.json({ authenticated: true, user: req.user, ...req.user });
 });
+
 app.post('/api/auth/ping', (req, res) => {
-  res.json({
-    ok: true,
-    authenticated: Boolean(req.user),
-    user: req.user || null
-  });
+  if (!req.user) return res.status(401).json({ ok: false, authenticated: false, user: null });
+  res.json({ ok: true, authenticated: true, user: req.user, ...req.user });
 });
-app.post('/api/auth/google', wrap(async (req, res) => {
+app.post('/api/auth/google', loginLimiter, wrap(async (req, res) => {
   const { credential, idToken } = req.body || {};
   const token = credential || idToken;
   if (!token) {
@@ -297,10 +354,16 @@ app.post('/api/auth/google', wrap(async (req, res) => {
     return res.status(500).json({ error: 'GOOGLE_CLIENT_ID is not configured' });
   }
 
-  const ticket = await googleClient.verifyIdToken({
-    idToken: token,
-    audience: process.env.GOOGLE_CLIENT_ID
-  });
+  let ticket;
+  try {
+    ticket = await googleClient.verifyIdToken({
+      idToken: token,
+      audience: process.env.GOOGLE_CLIENT_ID
+    });
+  } catch (e) {
+    await auditAnonymous('', 'login_failed', { detail: 'Google token could not be verified' });
+    return res.status(401).json({ error: 'Google sign-in could not be verified. Please try again.' });
+  }
   const payload = ticket.getPayload();
   const email = (payload?.email || '').toLowerCase();
 
@@ -313,8 +376,10 @@ app.post('/api/auth/google', wrap(async (req, res) => {
   let dbUser = await CoOpUser.findOne({ email });
 
   if (!isEnvAdmin && (!dbUser || !dbUser.active)) {
+    await auditAnonymous(email, 'login_denied', { detail: 'Email is not on the approved list' });
     return res.status(403).json({
-      error: 'Access is by invitation only. Ask the admin to add your Google email.'
+      error: 'Access is by invitation only. Ask the admin to add your Google email.',
+      email
     });
   }
 
@@ -339,14 +404,15 @@ app.post('/api/auth/google', wrap(async (req, res) => {
     name: updatedUser.name,
     picture: updatedUser.picture,
     role: updatedUser.role,
+    owner: isEnvAdmin,
     active: true
   };
 
   req.user = sessionUser;
   setSessionCookie(res, sessionUser);
-  await recordAudit(req, 'AUTH_LOGIN', email, { role: sessionUser.role });
+  await recordAudit(req, 'AUTH_LOGIN', email, { role: sessionUser.role, detail: 'Signed in' });
 
-  res.json({ ok: true, user: sessionUser });
+  res.json({ ok: true, user: sessionUser, ...sessionUser });
 }));
 
 app.post('/api/auth/logout', wrap(async (req, res) => {
@@ -360,9 +426,21 @@ app.post('/api/auth/logout', wrap(async (req, res) => {
 // ---------------------------------------------------------------
 // User Management & Audit Log Routes (Admin for user writes)
 // ---------------------------------------------------------------
-app.get('/api/users', requireRole('admin', 'treasurer'), wrap(async (req, res) => {
-  const users = await CoOpUser.find({}, { __v: 0 }).sort({ createdAt: -1 }).lean();
-  res.json({ users });
+app.get('/api/users', requireRole('admin'), wrap(async (req, res) => {
+  const owners = getAdminEmails();
+  const docs = await CoOpUser.find({}, { __v: 0 }).sort({ email: 1 }).lean();
+  const byEmail = new Map(docs.map((d) => [d.email, d]));
+  const list = owners.map((email) => {
+    const d = byEmail.get(email) || {};
+    return { email, name: d.name || '', role: 'admin', owner: true, active: true, lastLoginAt: d.lastLoginAt || null };
+  });
+  docs.filter((d) => !owners.includes(d.email)).forEach((d) => {
+    list.push({
+      email: d.email, name: d.name || '', role: d.role === 'admin' ? 'admin' : 'treasurer', owner: false,
+      active: d.active !== false, lastLoginAt: d.lastLoginAt || null, addedAt: d.createdAt || null
+    });
+  });
+  res.json({ users: list });
 }));
 
 app.post('/api/users', requireRole('admin'), wrap(async (req, res) => {
@@ -370,22 +448,29 @@ app.post('/api/users', requireRole('admin'), wrap(async (req, res) => {
   const name = String(req.body?.name || '').trim();
   const role = req.body?.role === 'admin' ? 'admin' : 'treasurer';
 
-  if (!email || !email.includes('@')) {
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return res.status(400).json({ error: 'Valid email is required' });
   }
+  if (getAdminEmails().includes(email)) {
+    return res.status(409).json({ error: 'That person is already an owner (ADMIN_EMAILS)' });
+  }
 
-  const user = await CoOpUser.findOneAndUpdate(
-    { email },
-    { $set: { email, name, role, active: true } },
-    { upsert: true, new: true }
-  );
+  const set = { email, role, active: true };
+  if (name) set.name = name;
+  const user = await CoOpUser.findOneAndUpdate({ email }, { $set: set }, { upsert: true, new: true });
 
-  await recordAudit(req, 'USER_UPSERT', email, { role });
+  await recordAudit(req, 'user_added', email, { role, detail: `Added ${email} as ${role}` });
   res.status(201).json({ ok: true, user });
 }));
 
 app.patch('/api/users/:email', requireRole('admin'), wrap(async (req, res) => {
   const email = decodeURIComponent(req.params.email || '').trim().toLowerCase();
+  if (getAdminEmails().includes(email)) {
+    return res.status(409).json({ error: 'Owners listed in ADMIN_EMAILS can only be changed in Vercel' });
+  }
+  if (email === req.user.email) {
+    return res.status(409).json({ error: 'You cannot change your own access' });
+  }
   const update = {};
   if (req.body?.role === 'admin' || req.body?.role === 'treasurer') {
     update.role = req.body.role;
@@ -393,18 +478,76 @@ app.patch('/api/users/:email', requireRole('admin'), wrap(async (req, res) => {
   if (typeof req.body?.active === 'boolean') {
     update.active = req.body.active;
   }
+  if (Object.keys(update).length === 0) {
+    return res.status(400).json({ error: 'Nothing to change' });
+  }
 
-  const user = await CoOpUser.findOneAndUpdate(
-    { email },
-    { $set: update },
-    { new: true }
-  );
+  const user = await CoOpUser.findOneAndUpdate({ email }, { $set: update }, { new: true });
   if (!user) {
     return res.status(404).json({ error: 'User not found' });
   }
 
-  await recordAudit(req, 'USER_UPDATE', email, update);
+  await recordAudit(req, 'user_updated', email, { ...update, detail: `Changed ${email}: ${JSON.stringify(update)}` });
   res.json({ ok: true, user });
+}));
+
+// Remove = switch off (kept in the list so it can be restored and the history stays)
+app.delete('/api/users/:email', requireRole('admin'), wrap(async (req, res) => {
+  const email = decodeURIComponent(req.params.email || '').trim().toLowerCase();
+  if (getAdminEmails().includes(email)) {
+    return res.status(409).json({ error: 'Owners listed in ADMIN_EMAILS can only be changed in Vercel' });
+  }
+  if (email === req.user.email) {
+    return res.status(409).json({ error: 'You cannot change your own access' });
+  }
+  const user = await CoOpUser.findOneAndUpdate({ email }, { $set: { active: false } }, { new: true });
+  if (!user) return res.status(404).json({ error: 'User not found' });
+  await recordAudit(req, 'user_removed', email, { detail: `Removed ${email}` });
+  res.json({ ok: true });
+}));
+
+const CLIENT_AUDIT_ACTIONS = ['added', 'edited', 'deleted', 'recalculated', 'reset'];
+
+// The app describes what changed; the server stamps who did it and when
+app.post('/api/audit', requireAuth, wrap(async (req, res) => {
+  const list = Array.isArray(req.body?.events) ? req.body.events.slice(0, 50) : [];
+  let stored = 0;
+  for (const ev of list) {
+    const action = CLIENT_AUDIT_ACTIONS.includes(ev?.action) ? ev.action : 'edited';
+    const detail = String(ev?.detail || '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 400);
+    if (!detail) continue;
+    await recordAudit(req, action, '', { detail, source: 'app' });
+    stored++;
+  }
+  res.json({ ok: true, stored });
+}));
+
+const AUDIT_LABELS = {
+  AUTH_LOGIN: 'login', AUTH_LOGOUT: 'logout', USER_UPSERT: 'user_added', USER_UPDATE: 'user_updated',
+  STATE_SAVE: 'saved', ACCOUNT_CREATE: 'added', ACCOUNT_UPSERT: 'edited', TRANSACTION_CREATE: 'added'
+};
+
+app.get('/api/audit', requireRole('admin'), wrap(async (req, res) => {
+  const limit = Math.min(500, Math.max(1, parseInt(req.query.limit, 10) || 200));
+  const filter = {};
+  const before = req.query.before ? new Date(req.query.before) : null;
+  if (before && !isNaN(before)) filter.createdAt = { $lt: before };
+  const q = String(req.query.q || '').trim().slice(0, 80);
+  if (q) {
+    const rx = new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+    filter.$or = [{ actorEmail: rx }, { action: rx }, { target: rx }, { 'details.detail': rx }];
+  }
+  const logs = await AuditLog.find(filter).sort({ createdAt: -1 }).limit(limit).lean();
+  res.json({
+    events: logs.map((l) => ({
+      at: l.createdAt,
+      email: l.actorEmail,
+      role: l.actorRole === 'none' ? '' : l.actorRole,
+      action: AUDIT_LABELS[l.action] || String(l.action).toLowerCase(),
+      detail: (l.details && l.details.detail) || (l.target ? `${l.target}` : ''),
+      source: (l.details && l.details.source) || 'server'
+    }))
+  });
 }));
 
 app.get('/api/audit-logs', requireRole('admin', 'treasurer'), wrap(async (req, res) => {
