@@ -783,7 +783,7 @@
             <input type="hidden" id="edit-tx-index" value="-1">
             <div>
               <label class="block text-xs text-slate-400 font-medium mb-1">Transaction Type</label>
-              <select id="tx-type" onchange="toggleTxFields()" required class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500">
+              <select id="tx-type" onchange="onTxTypeChange()" required class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500">
                 <option value="Share Contribution">Share Contribution (By Member Name)</option>
                 <option value="Catch-up Share">Catch-up Shares — new account (By Member ID)</option>
                 <option value="Member Loan">Member Loan (By Member ID)</option>
@@ -794,19 +794,24 @@
             </div>
             <div id="container-member-select">
               <label class="block text-xs text-slate-400 font-medium mb-1">Select Member</label>
-              <select id="tx-member" onchange="autoCalculateShareAmount()" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500"></select>
+              <select id="tx-member" onchange="autoCalculateShareAmount(true)" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500"></select>
             </div>
             <div id="container-account-select" class="hidden">
               <label class="block text-xs text-slate-400 font-medium mb-1">Select Member ID (Account)</label>
-              <select id="tx-account" onchange="onTxAccountChange()" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500"></select>
+              <select id="tx-account" onchange="onTxAccountChange(true)" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500"></select>
             </div>
             <div>
               <label class="block text-xs text-slate-400 font-medium mb-1">Amount (THB)</label>
-              <input type="number" id="tx-amount" min="1" step="0.01" required oninput="refreshTxNote()" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500">
+              <input type="number" id="tx-amount" min="1" step="0.01" required oninput="this.dataset.touched = '1'; refreshTxNote()" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500">
             </div>
             <div>
               <label class="block text-xs text-slate-400 font-medium mb-1">Transaction Date</label>
               <input type="date" id="tx-date" required class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500">
+            </div>
+            <div>
+              <label class="block text-xs text-slate-400 font-medium mb-1">Paying for cycle</label>
+              <input type="month" id="tx-cycle" required oninput="onTxCycleChange()" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500">
+              <p id="tx-cycle-hint" class="text-[11px] text-slate-500 mt-1"></p>
             </div>
             <div id="loan-term-container" class="hidden">
               <label class="block text-xs text-slate-400 font-medium mb-1">Loan Term (Months)</label>
@@ -915,6 +920,15 @@
         </div>
       </div>
 
+      <div class="bg-slate-900/60 p-6 rounded-2xl border border-slate-800 space-y-3" id="data-check-card" data-for-tab="tab-users">
+        <div>
+          <h2 class="font-bold text-base text-white">Data check</h2>
+          <p class="text-xs text-slate-400">Shows what is stored and which cycles have data. Use it if a total looks wrong or shows zero.</p>
+        </div>
+        <button type="button" onclick="runDataCheck()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-sm font-semibold px-5 py-2.5 rounded-xl transition">Check data now</button>
+        <pre id="data-check-out" class="text-xs text-slate-300 whitespace-pre-wrap bg-slate-950 border border-slate-800 rounded-xl p-4 hidden"></pre>
+      </div>
+
       <!-- TAB: AUDIT LOG (admin) -->
       <div id="tab-audit" class="tab-content hidden space-y-6">
         <div class="bg-slate-900/60 p-6 rounded-2xl border border-slate-800 space-y-4">
@@ -949,9 +963,10 @@
   <script>
     let accounts = {};
     let transactions = [];
-    let cycleStartMonth = '2026-11';
+    let cycleStartMonth = '2026-10';   // first collection round: 25 Oct -> 5 Nov
 
     document.addEventListener('DOMContentLoaded', () => {
+      try { const savedStart = localStorage.getItem('fs_cycle_start'); if (savedStart) cycleStartMonth = savedStart; } catch (e) {}
       const cycleStartInput = document.getElementById('cycle-start');
       if (cycleStartInput) cycleStartInput.value = cycleStartMonth;
       
@@ -970,6 +985,7 @@
       const todayStr = `${_n.getFullYear()}-${String(_n.getMonth() + 1).padStart(2, '0')}-${String(_n.getDate()).padStart(2, '0')}`;
       const dateInput = document.getElementById('tx-date');
       if (dateInput) dateInput.value = todayStr;
+      syncTxCycleToActive();
 
       updateThemeButtons();
       checkSabbath();
@@ -981,11 +997,18 @@
     function goToCurrentCycle() {
       const el = document.getElementById('active-month');
       if (!el) return;
-      el.value = cycleStartMonth || '2026-11';
+      const n = new Date();
+      const today = `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}-${String(n.getDate()).padStart(2, '0')}`;
+      el.value = monthOfDate(today);
       onActiveMonthChange();
     }
 
     function onActiveMonthChange() {
+      syncTxCycleToActive();
+      onActiveMonthChangeCore();
+    }
+
+    function onActiveMonthChangeCore() {
       const activeMonthInput = document.getElementById('active-month');
       if (!activeMonthInput) return;
       localStorage.setItem('fs_active_month', activeMonthInput.value);
@@ -1096,7 +1119,7 @@
     async function initAuth() {
       try {
         const res = await fetch('/api/auth/me', { credentials: 'same-origin', cache: 'no-store' });
-        if (res.ok) { onSignedIn(await res.json()); return; }
+        if (res.ok) { const d = await res.json(); onSignedIn(d.user || d); return; }
         if (res.status === 401) { showLogin('', false); return; }
         showLogin('Sign-in is not set up on the server yet (error ' + res.status + '). Deploy the updated server first.');
       } catch (e) {
@@ -1113,7 +1136,7 @@
           body: JSON.stringify({ credential: resp.credential })
         });
         const data = await res.json().catch(() => ({}));
-        if (res.ok) { onSignedIn(data); return; }
+        if (res.ok) { onSignedIn(data.user || data); return; }
         if (res.status === 403) setLoginMessage((data.email || 'This Google account') + ' is not on the approved list. Ask the admin to add it.');
         else if (res.status === 429) setLoginMessage('Too many attempts. Wait a few minutes and try again.');
         else setLoginMessage('Sign-in failed. Please try again.');
@@ -1262,6 +1285,48 @@
         const res = await apiFetch('/api/audit', { method: 'POST', body: JSON.stringify({ events: batch }) });
         if (res.ok) pendingAudit = pendingAudit.slice(batch.length);
       } catch (e) { /* kept in memory and retried after the next save */ }
+    }
+
+    function runDataCheck() {
+      normalizeAccounts();
+      normalizeTransactions();
+      const accs = Object.values(accounts);
+      const types = {}, cycles = {}, txFields = {}, accFields = {};
+      let noDate = 0, noCycle = 0, orphan = 0, withInterest = 0, dates = [];
+      accs.forEach(a => Object.keys(a).forEach(k => { accFields[k] = (accFields[k] || 0) + 1; }));
+      transactions.forEach(t => {
+        types[t.type || '(no type)'] = (types[t.type || '(no type)'] || 0) + 1;
+        const c = getTxCycle(t);
+        if (c) cycles[c] = (cycles[c] || 0) + 1; else noCycle++;
+        Object.keys(t).forEach(k => { txFields[k] = (txFields[k] || 0) + 1; });
+        if (!t.date) noDate++; else dates.push(t.date);
+        if (t.accId && !accounts[t.accId]) orphan++;
+        if (t.interest !== undefined) withInterest++;
+      });
+      dates.sort();
+      const active = getActiveMonthVal() || '2026-10';
+      const f = getDashboardFigures(active);
+      const recognised = ['Share Contribution', 'Catch-up Share', 'Member Loan', 'Non-Member Loan', 'Loan Repayment', 'Late Fee'];
+      const unknownTypes = Object.keys(types).filter(t => !recognised.includes(t));
+      const lines = [
+        `Accounts: ${accs.length}   (without a name: ${accs.filter(a => !a.name).length})`,
+        `Transactions: ${transactions.length}   (${dates.length ? dates[0] + ' to ' + dates[dates.length - 1] : 'no dates'})`,
+        `By type: ${Object.entries(types).map(([k, v]) => `${k} ${v}`).join(' · ') || '—'}`,
+        `By cycle: ${Object.keys(cycles).sort().map(k => `${k} (${cycles[k]})`).join(' · ') || '—'}`,
+        `Active cycle ${active}: ${f.txCount} transactions, in ${fmtTHB(f.inflow)}, out ${fmtTHB(f.outflow)}`,
+        `Fields on accounts: ${Object.keys(accFields).join(', ')}`,
+        `Fields on transactions: ${Object.keys(txFields).join(', ')}`
+      ];
+      const warn = [];
+      if (noDate) warn.push(`${noDate} transaction(s) have no date`);
+      if (noCycle) warn.push(`${noCycle} transaction(s) have no cycle and cannot be counted`);
+      if (orphan) warn.push(`${orphan} transaction(s) point to an account that does not exist`);
+      if (unknownTypes.length) warn.push(`Unrecognised transaction types (not counted in totals): ${unknownTypes.join(', ')}`);
+      if (withInterest) warn.push(`${withInterest} repayment(s) carry a separate "interest" field from an older version`);
+      if (transactions.length && !cycles[active]) warn.push(`No transactions belong to ${active}. Pick one of the cycles listed above.`);
+      lines.push('', warn.length ? 'Things to look at:\n - ' + warn.join('\n - ') : 'No problems found.');
+      const out = document.getElementById('data-check-out');
+      if (out) { out.textContent = lines.join('\n'); out.classList.remove('hidden'); }
     }
 
     // ----- Users & Access (admin) -----
@@ -1549,6 +1614,7 @@
       if (!cycleStartInput) return;
       cycleStartMonth = cycleStartInput.value;
       if (cycleStartMonth) {
+        try { localStorage.setItem('fs_cycle_start', cycleStartMonth); } catch (e) {}
         const [year, month] = cycleStartMonth.split('-').map(Number);
         const startDate = new Date(year, month - 1, 1);
         const endDate = new Date(year, month - 1 + 11, 1);
@@ -1670,12 +1736,27 @@
         if (!acc || typeof acc !== 'object') { delete accounts[key]; return; }
         if (acc.name === undefined || acc.name === null) acc.name = '';
         acc.name = String(acc.name);
+        if (!acc.id && acc.accountId) acc.id = acc.accountId;                 // older records
+        if ((acc.name === undefined || acc.name === '' || acc.name === null) && acc.memberName) acc.name = String(acc.memberName);
         if (!acc.id) acc.id = key;
         if (acc.id !== key && !accounts[acc.id]) { // key and id disagree: line them up
           accounts[acc.id] = acc;
           delete accounts[key];
         }
         ['shares', 'loanBalance', 'dividends'].forEach(f => { if (!isFinite(acc[f])) acc[f] = 0; });
+      });
+    }
+
+    // Older records used other field names. Fill in the ones this app reads, and keep the originals untouched.
+    function normalizeTransactions() {
+      if (!Array.isArray(transactions)) transactions = [];
+      transactions = transactions.filter(t => t && typeof t === 'object');
+      transactions.forEach(t => {
+        const amt = Number(t.amount);
+        t.amount = isFinite(amt) ? amt : 0;
+        if (!t.accId && t.accountId) t.accId = t.accountId;
+        if (t.termMonths === undefined && t.meta && t.meta.term) t.termMonths = parseInt(t.meta.term, 10) || undefined;
+        t.date = t.date ? String(t.date).slice(0, 10) : '';
       });
     }
 
@@ -1711,13 +1792,20 @@
       return el ? el.value : '';
     }
 
-    // Billing windows run 25th -> 5th, so the 6th..31st of a month belong to NEXT month's window
+    // Which cycle a date falls in when the payment was not tagged with one:
+    //  25th -> 5th of next month = the cycle that started on the 25th; 6th..24th = the cycle starting on the coming 25th
     function monthOfDate(dateStr) {
-      const [y, m] = String(dateStr || '').split('-').map(Number);
+      const [y, m, d] = String(dateStr || '').slice(0, 10).split('-').map(Number);
       if (!y || !m) return '';
-      let yy = y, mm = m + 1;
-      if (mm > 12) { mm = 1; yy += 1; }
+      let yy = y, mm = m;
+      if (d <= 5) { mm -= 1; if (mm < 1) { mm = 12; yy -= 1; } }
       return `${yy}-${String(mm).padStart(2, '0')}`;
+    }
+
+    // The cycle a transaction belongs to: the one it was tagged with, otherwise worked out from its date
+    function getTxCycle(tx) {
+      const c = String(tx.cycleMonth || tx.cycle || '').slice(0, 7);
+      return /^\d{4}-\d{2}$/.test(c) ? c : monthOfDate(tx.date);
     }
 
     function getMemberAccountsByName(name) {
@@ -1727,7 +1815,7 @@
     function getMemberWindowSharePaid(name, activeMonthVal) {
       let total = 0;
       transactions.forEach(tx => {
-        if (tx.type === 'Share Contribution' && memberKey(tx.memberName) === memberKey(name) && isDateInBillingWindow(tx.date, activeMonthVal)) {
+        if (tx.type === 'Share Contribution' && memberKey(tx.memberName) === memberKey(name) && getTxCycle(tx) === activeMonthVal) {
           total += tx.amount || 0;
         }
       });
@@ -1793,7 +1881,7 @@
     // Returns null if the account has no loan due in this window. excludeTx lets an edited repayment be ignored.
     function getLoanWindowInfo(acc, activeMonthVal, excludeTx) {
       if (!acc) return null;
-      const { startStr, endStr } = getBillingWindow(activeMonthVal);
+      if (!activeMonthVal) activeMonthVal = '2026-10';
 
       let lastLoan = null;
       transactions.forEach(t => {
@@ -1805,7 +1893,7 @@
       let paid = 0, paidPrincipal = 0, paidInterest = 0;
       transactions.forEach(t => {
         if (t === excludeTx) return;
-        if (t.type === 'Loan Repayment' && t.accId === acc.id && t.date >= startStr && t.date <= endStr) {
+        if (t.type === 'Loan Repayment' && t.accId === acc.id && getTxCycle(t) === activeMonthVal) {
           paid += t.amount || 0;
           paidPrincipal += (t.principalPortion !== undefined ? t.principalPortion : (t.amount || 0));
           paidInterest += (t.interestPortion !== undefined ? t.interestPortion : 0);
@@ -1814,7 +1902,7 @@
 
       const balanceBefore = (acc.loanBalance || 0) + paidPrincipal;
       if (balanceBefore <= 0.005) return null;
-      if (lastLoan && lastLoan.date && lastLoan.date > endStr && paid === 0) return null; // loan not taken yet in this window
+      if (lastLoan && getTxCycle(lastLoan) && cycleIdx(getTxCycle(lastLoan)) > cycleIdx(activeMonthVal) && paid === 0) return null; // loan not released yet in this cycle
 
       const term = Math.min(8, Math.max(1, (lastLoan && lastLoan.termMonths) || acc.loanTermMonths || 4));
       const rate = acc.loanRate || 0.03;
@@ -1838,9 +1926,9 @@
     }
 
     // Splits a repayment into interest first, then principal (only principal reduces the loan balance).
-    function splitRepayment(acc, amount, dateStr, excludeTx) {
+    function splitRepayment(acc, amount, cycle, excludeTx) {
       const balance = acc.loanBalance || 0;
-      const info = getLoanWindowInfo(acc, monthOfDate(dateStr), excludeTx);
+      const info = getLoanWindowInfo(acc, cycle, excludeTx);
       const interestLeft = info
         ? Math.max(0, info.interest - info.paidInterest)
         : balance * (acc.loanRate || 0.03);
@@ -1881,15 +1969,14 @@
       });
     }
 
+    // A cycle is named after the month it STARTS in: "October" = 25 Oct -> 5 Nov, "November" = 25 Nov -> 5 Dec.
     function getBillingWindow(activeMonthStr) {
-      if (!activeMonthStr) activeMonthStr = '2026-11';
+      if (!activeMonthStr) activeMonthStr = '2026-10';
       const [y, m] = activeMonthStr.split('-').map(Number);
       const pad = n => String(n).padStart(2, '0');
-      const pm = m === 1 ? 12 : m - 1;
-      const py = m === 1 ? y - 1 : y;
-      const lastDayPrevMonth = new Date(py, pm, 0).getDate();
-      // Full previous month collection window (e.g., 2026-10-01 to 2026-10-31 for 2026-11 November sharing)
-      return { startStr: `${py}-${pad(pm)}-01`, endStr: `${py}-${pad(pm)}-${pad(lastDayPrevMonth)}` };
+      const ny = m === 12 ? y + 1 : y;
+      const nm = m === 12 ? 1 : m + 1;
+      return { startStr: `${y}-${pad(m)}-25`, endStr: `${ny}-${pad(nm)}-05` };
     }
 
     function isDateInBillingWindow(dateStr, activeMonthStr) {
@@ -1900,13 +1987,14 @@
 
     function recomputeAccountSharesFromTransactions() {
       normalizeAccounts();
+      normalizeTransactions();
       Object.values(accounts).forEach(acc => { acc.shares = 0; });
       transactions.forEach(tx => {
         if (tx.type === 'Share Contribution' && tx.memberName) {
           const memberAccs = Object.values(accounts).filter(a => a.name && a.name.trim().toLowerCase() === tx.memberName.trim().toLowerCase());
           if (memberAccs.length > 0) {
             // a payment is shared only among the accounts that had joined by the month it was paid
-            const cyc = monthOfDate(tx.date);
+            const cyc = getTxCycle(tx);
             let targets = memberAccs.filter(a => isAccountActiveInCycle(a, cyc));
             if (targets.length === 0) targets = memberAccs;
             const sharePerAcc = tx.amount / targets.length;
@@ -2326,7 +2414,61 @@
     }
 
     // Share = number of the member's accounts x 2,000
-    function autoCalculateShareAmount() {
+    // ----- the cycle a new payment is for: follows the Active Cycle Month unless you change it -----
+    function getFormCycle() {
+      const el = document.getElementById('tx-cycle');
+      const v = el ? el.value : '';
+      return /^\d{4}-\d{2}$/.test(v) ? v : (getActiveMonthVal() || '2026-10');
+    }
+    function monthName(c) {
+      const [y, m] = String(c).split('-').map(Number);
+      return new Date(y, m - 1, 1).toLocaleString('en-US', { month: 'long', year: 'numeric' });
+    }
+    function updateTxCycleHint() {
+      const el = document.getElementById('tx-cycle-hint');
+      if (!el) return;
+      const c = getFormCycle();
+      const w = getBillingWindow(c);
+      el.textContent = `${monthName(c)} cycle · collected ${w.startStr.slice(5)} → ${w.endStr.slice(5)}`;
+    }
+    function syncTxCycleToActive() {
+      const idx = document.getElementById('edit-tx-index');
+      if (idx && parseInt(idx.value, 10) >= 0) return;      // editing: keep that payment's own cycle
+      const el = document.getElementById('tx-cycle');
+      if (el) el.value = getActiveMonthVal() || '2026-10';
+      updateTxCycleHint();
+    }
+    function onTxCycleChange() {
+      updateTxCycleHint();
+      updateFormDropdowns();
+      const amt = document.getElementById('tx-amount');
+      if (amt) delete amt.dataset.touched;
+      const type = (document.getElementById('tx-type') || {}).value;
+      if (type === 'Share Contribution') autoCalculateShareAmount(true);
+      else if (type === 'Loan Repayment' || type === 'Catch-up Share') onTxAccountChange(true);
+      else refreshTxNote();
+    }
+    function onTxTypeChange() {
+      const amt = document.getElementById('tx-amount');
+      if (amt) { amt.value = ''; delete amt.dataset.touched; }
+      toggleTxFields();
+    }
+
+    // What a member still owes for a cycle: this cycle's shares for the accounts that have joined,
+    // plus any catch-up shares for months before an account joined.
+    function getMemberShareDue(name, cycle) {
+      const active = getMemberActiveAccounts(name, cycle);
+      const regularDue = active.length * SHARE_PER_ACCOUNT;
+      const regularPaid = getMemberWindowSharePaid(name, cycle);
+      const regularRemaining = Math.max(0, r2(regularDue - regularPaid));
+      const catchAccs = getMemberAccountsByName(name)
+        .map(a => ({ acc: a, rem: getCatchUpRemaining(a) }))
+        .filter(x => x.rem > 0);
+      const catchRemaining = r2(catchAccs.reduce((sum, x) => sum + x.rem, 0));
+      return { active, regularDue, regularPaid, regularRemaining, catchAccs, catchRemaining, total: r2(regularRemaining + catchRemaining) };
+    }
+
+    function autoCalculateShareAmount(force) {
       const typeEl = document.getElementById('tx-type');
       if (!typeEl || typeEl.value !== 'Share Contribution') return;
 
@@ -2334,23 +2476,27 @@
       const amountInput = document.getElementById('tx-amount');
       if (!memberSelect || !amountInput) return;
 
+      if (force) delete amountInput.dataset.touched;
       const selectedMember = memberSelect.value;
-      if (!selectedMember) { refreshTxNote(); return; }
+      if (!selectedMember || amountInput.dataset.touched === '1') { refreshTxNote(); return; }
 
-      amountInput.value = getMemberActiveAccounts(selectedMember, getActiveMonthVal()).length * SHARE_PER_ACCOUNT;
+      const d = getMemberShareDue(selectedMember, getFormCycle());
+      amountInput.value = d.total > 0 ? d.total.toFixed(2) : '';
       refreshTxNote();
     }
 
     // Loan repayment: picking a Member ID fills in this month's installment
-    function onTxAccountChange() {
+    function onTxAccountChange(force) {
       const typeEl = document.getElementById('tx-type');
       const accSelect = document.getElementById('tx-account');
       const amountInput = document.getElementById('tx-amount');
-      if (typeEl && typeEl.value === 'Loan Repayment' && accSelect && amountInput) {
-        const info = getLoanWindowInfo(accounts[accSelect.value], getActiveMonthVal());
+      if (force && amountInput) delete amountInput.dataset.touched;
+      const touched = amountInput && amountInput.dataset.touched === '1';
+      if (!touched && typeEl && typeEl.value === 'Loan Repayment' && accSelect && amountInput) {
+        const info = getLoanWindowInfo(accounts[accSelect.value], getFormCycle());
         if (info) amountInput.value = info.remaining > 0 ? info.remaining.toFixed(2) : '';
       }
-      if (typeEl && typeEl.value === 'Catch-up Share' && accSelect && amountInput) {
+      if (!touched && typeEl && typeEl.value === 'Catch-up Share' && accSelect && amountInput) {
         const a = accounts[accSelect.value];
         if (a) { const rem = getCatchUpRemaining(a); amountInput.value = rem > 0 ? rem.toFixed(2) : ''; }
       }
@@ -2362,16 +2508,21 @@
       const typeEl = document.getElementById('tx-type');
       if (!noteEl || !typeEl) return;
       const type = typeEl.value;
-      const M = getActiveMonthVal();
+      const M = getFormCycle();
       let txt = '';
 
       if (type === 'Share Contribution') {
         const name = (document.getElementById('tx-member') || {}).value;
         if (name) {
-          const mates = getMemberActiveAccounts(name, M);
-          const paid = getMemberWindowSharePaid(name, M);
-          txt = `Member ID${mates.length > 1 ? 's' : ''}: ${mates.map(a => a.id).join(', ')} • ${mates.length} account${mates.length > 1 ? 's' : ''} × ${fmtTHB(SHARE_PER_ACCOUNT)} = ${fmtTHB(mates.length * SHARE_PER_ACCOUNT)}`;
-          if (paid > 0) txt += ` • Already paid this window: ${fmtTHB(paid)}`;
+          const d = getMemberShareDue(name, M);
+          txt = `${monthName(M)}: ${d.active.length} account${d.active.length === 1 ? '' : 's'} (${d.active.map(a => a.id).join(', ')}) × ${fmtTHB(SHARE_PER_ACCOUNT)} = ${fmtTHB(d.regularDue)}`;
+          if (d.regularPaid > 0) txt += ` • already paid ${fmtTHB(d.regularPaid)}`;
+          txt += ` • still due ${fmtTHB(d.regularRemaining)}`;
+          if (d.catchRemaining > 0) {
+            txt += ` + catch-up ${fmtTHB(d.catchRemaining)} (${d.catchAccs.map(x => `${x.acc.id}: ${x.acc.catchUpMonths || '?'} past month${x.acc.catchUpMonths === 1 ? '' : 's'}`).join(', ')})`;
+          }
+          txt += ` = ${fmtTHB(d.total)} to record`;
+          if (d.total === 0) txt = `${monthName(M)}: ${d.active.length} account${d.active.length === 1 ? '' : 's'} × ${fmtTHB(SHARE_PER_ACCOUNT)} — fully paid. Nothing more is due.`;
         }
       } else if (type === 'Loan Repayment') {
         const acc = accounts[(document.getElementById('tx-account') || {}).value];
@@ -2423,6 +2574,8 @@
         const date = dateEl ? dateEl.value : '';
         const guarantor = guarantorEl ? guarantorEl.value : '';
         const termMonths = termEl ? (parseInt(termEl.value) || 4) : 4;
+        const cycleMonth = getFormCycle();
+        if (!/^\d{4}-\d{2}$/.test(cycleMonth)) { alert('Please choose the cycle this payment is for.'); return; }
 
         if (editIndex >= 0 && transactions[editIndex]) {
           reverseTransactionEffects(transactions[editIndex]);
@@ -2477,17 +2630,38 @@
             alert(`Account ${accId} has no active loan to repay.`);
             return;
           }
-          split = splitRepayment(repayAcc, amount, date, editIndex >= 0 ? transactions[editIndex] : null);
+          split = splitRepayment(repayAcc, amount, cycleMonth, editIndex >= 0 ? transactions[editIndex] : null);
         }
 
-        const newTx = { accId, memberName, type, amount, date, guarantor, termMonths, ...split };
+        const newTx = { accId, memberName, type, amount, date, cycleMonth, guarantor, termMonths, ...split };
+
+        // One payment can cover this cycle's shares AND an account's catch-up: record it as two lines
+        const extraTxs = [];
+        let toastText = 'Transaction recorded!';
+        if (type === 'Share Contribution' && editIndex < 0) {
+          const d = getMemberShareDue(memberName, cycleMonth);
+          let catchApplied = Math.min(Math.max(0, r2(amount - d.regularRemaining)), d.catchRemaining);
+          if (catchApplied > 0) {
+            const parts = [];
+            d.catchAccs.forEach(({ acc, rem }) => {
+              if (catchApplied <= 0.004) return;
+              const take = Math.min(rem, catchApplied);
+              catchApplied = r2(catchApplied - take);
+              extraTxs.push({ accId: acc.id, memberName: acc.name, type: 'Catch-up Share', amount: take, date, cycleMonth, guarantor: '', termMonths });
+              parts.push(`${fmtTHB(take)} catch-up for ${acc.id}`);
+            });
+            newTx.amount = r2(amount - extraTxs.reduce((sum, t) => sum + t.amount, 0));
+            toastText = `Recorded ${fmtTHB(amount)}: ${newTx.amount > 0 ? fmtTHB(newTx.amount) + ' shares + ' : ''}${parts.join(' + ')}`;
+          }
+        }
 
         if (editIndex >= 0) {
           transactions[editIndex] = newTx;
           showToast('Transaction updated!');
         } else {
-          transactions.push(newTx);
-          showToast('Transaction recorded!');
+          if (newTx.amount > 0 || extraTxs.length === 0) transactions.push(newTx);
+          extraTxs.forEach(t => transactions.push(t));
+          showToast(toastText);
         }
 
         applyTransactionEffects(newTx);
@@ -2541,6 +2715,10 @@
       
       const dateEl = document.getElementById('tx-date');
       if (dateEl) dateEl.value = tx.date;
+
+      const cycleEl = document.getElementById('tx-cycle');
+      if (cycleEl) cycleEl.value = getTxCycle(tx);
+      updateTxCycleHint();
       
       const guarantorEl = document.getElementById('tx-guarantor');
       if (guarantorEl) guarantorEl.value = tx.guarantor || '';
@@ -2562,7 +2740,7 @@
           accEl.value = tx.accId || '';
         }
       }
-      if (amountEl) amountEl.value = tx.amount;
+      if (amountEl) { amountEl.value = tx.amount; amountEl.dataset.touched = '1'; }
       refreshTxNote();
 
       const titleEl = document.getElementById('tx-form-title');
@@ -2598,7 +2776,15 @@
       
       const form = document.getElementById('tx-form');
       if (form) form.reset();
-      
+
+      const amtEl = document.getElementById('tx-amount');
+      if (amtEl) delete amtEl.dataset.touched;
+      const dEl = document.getElementById('tx-date');
+      if (dEl && !dEl.value) {
+        const n = new Date();
+        dEl.value = `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}-${String(n.getDate()).padStart(2, '0')}`;
+      }
+      syncTxCycleToActive();
       toggleTxFields();
       
       const titleEl = document.getElementById('tx-form-title');
@@ -2611,28 +2797,33 @@
       if (cancelBtn) cancelBtn.classList.add('hidden');
     }
 
-    // Every dashboard number is worked out for the SELECTED cycle:
-    //  - "window" figures use only transactions dated 25th (prev month) -> 5th (active month)
-    //  - "to date" figures are cumulative up to the end of that window (later transactions are ignored)
+    // Every dashboard number is worked out for the SELECTED cycle.
+    // A transaction belongs to the cycle it was tagged with (or the one its date falls in).
+    //  - "cycle" figures use only that cycle
+    //  - "to date" figures add up every cycle up to and including it (later cycles are ignored)
     function getDashboardFigures(activeMonthVal) {
       const { startStr, endStr } = getBillingWindow(activeMonthVal);
+      const mi = cycleIdx(activeMonthVal || '2026-10');
       const isInflow = t => isInflowType(t.type);
       const f = {
         startStr, endStr,
         beginning: 0, inflow: 0, outflow: 0,
         sharesWin: 0, catchWin: 0, repayWin: 0, interestWin: 0, feesWin: 0, loansWin: 0, txCount: 0,
-        sharesToDate: 0, loansOutstanding: 0
+        sharesToDate: 0, loansOutstanding: 0, cyclesWithData: {}
       };
 
       transactions.forEach(t => {
-        if (!t.date) return;
+        const cyc = getTxCycle(t);
+        if (!cyc) return;
+        f.cyclesWithData[cyc] = (f.cyclesWithData[cyc] || 0) + 1;
+        const ci = cycleIdx(cyc);
         const amt = Number(t.amount) || 0;
         const loan = isLoanType(t.type);
 
-        if (t.date < startStr) {
+        if (ci < mi) {
           if (isInflow(t)) f.beginning += amt;
           else if (loan) f.beginning -= amt;
-        } else if (t.date <= endStr) {
+        } else if (ci === mi) {
           f.txCount += 1;
           if (isInflow(t)) {
             f.inflow += amt;
@@ -2648,7 +2839,7 @@
           }
         }
 
-        if (t.date <= endStr) {
+        if (ci <= mi) {
           if (t.type === 'Share Contribution' || t.type === 'Catch-up Share') f.sharesToDate += amt;
           else if (loan) f.loansOutstanding += amt;
           else if (t.type === 'Loan Repayment') f.loansOutstanding -= repaymentPrincipal(t);
@@ -2666,7 +2857,7 @@
     function renderDashboard() {
       recomputeAccountSharesFromTransactions();
 
-      const activeMonthVal = getActiveMonthVal() || '2026-11';
+      const activeMonthVal = getActiveMonthVal() || '2026-10';
       const f = getDashboardFigures(activeMonthVal);
       const set = (id, text) => { const el = document.getElementById(id); if (el) el.innerText = text; };
       const winTxt = `${f.startStr} → ${f.endStr}`;
@@ -2690,7 +2881,9 @@
           row('Loan repayments' + (f.interestWin > 0 ? ` (incl. ${fmtTHB(f.interestWin)} interest)` : ''), fmtTHB(f.repayWin), 'text-emerald-400') +
           (f.feesWin > 0 ? row('Late fees', fmtTHB(f.feesWin), 'text-emerald-400') : '') +
           row('Loans released', '−' + fmtTHB(f.loansWin), 'text-rose-400') +
-          `<div class="pt-1 text-[11px] text-slate-500">${f.txCount} transaction${f.txCount === 1 ? '' : 's'} in ${winTxt}</div>`;
+          `<div class="pt-1 text-[11px] text-slate-500">${f.txCount} transaction${f.txCount === 1 ? '' : 's'} in this cycle (${winTxt})</div>` +
+          (f.txCount === 0 && Object.keys(f.cyclesWithData).length
+            ? `<div class="pt-1 text-[11px] text-amber-400">Nothing is recorded for this cycle. Cycles with data: ${Object.keys(f.cyclesWithData).sort().join(', ')}</div>` : '');
       }
       set('dash-acc-count', Object.keys(accounts).length);
 
@@ -2749,7 +2942,8 @@
       const { startStr, endStr } = getBillingWindow(activeMonthVal);
       let beginningBalance = 0;
       transactions.forEach(tx => {
-        if (tx.date && tx.date < startStr) {
+        const txc = getTxCycle(tx);
+        if (txc && cycleIdx(txc) < cycleIdx(activeMonthVal)) {
           if (isInflowType(tx.type)) {
             beginningBalance += tx.amount;
           } else if (tx.type === 'Member Loan' || tx.type === 'Non-Member Loan') {
@@ -2758,7 +2952,7 @@
         }
       });
 
-      const windowTxs = transactions.filter(tx => tx.date >= startStr && tx.date <= endStr).sort((a,b) => a.date.localeCompare(b.date));
+      const windowTxs = transactions.filter(tx => getTxCycle(tx) === activeMonthVal).sort((a,b) => String(a.date).localeCompare(String(b.date)));
       let totalInflow = 0;
       let totalOutflow = 0;
 
@@ -3008,11 +3202,12 @@
         return;
       }
 
-      const defaultDate = activeMonthVal ? `${activeMonthVal}-05` : new Date().toISOString().split('T')[0];
+      const n = new Date();
+      const today = `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}-${String(n.getDate()).padStart(2, '0')}`;
       const terms = info ? info.term : (acc.loanTermMonths || 4);
 
-      const split = splitRepayment(acc, amt, defaultDate, null);
-      const newTx = { accId: accId, memberName: acc.name, type: 'Loan Repayment', amount: amt, date: defaultDate, guarantor: '', termMonths: terms, ...split };
+      const split = splitRepayment(acc, amt, activeMonthVal, null);
+      const newTx = { accId: accId, memberName: acc.name, type: 'Loan Repayment', amount: amt, date: today, cycleMonth: activeMonthVal, guarantor: '', termMonths: terms, ...split };
       transactions.push(newTx);
       applyTransactionEffects(newTx);
       saveData();
@@ -3036,10 +3231,10 @@
 
         tbody.innerHTML += `
           <tr class="hover:bg-slate-800/30 transition">
-            <td class="p-3 text-slate-400">${tx.date}</td>
+            <td class="p-3 text-slate-400">${tx.date || '—'}<div class="text-[11px] text-slate-500">Cycle ${getTxCycle(tx) || '—'}</div></td>
             <td class="p-3 font-bold text-white">${displayLabel}</td>
             <td class="p-3"><span class="px-2 py-0.5 text-xs font-medium bg-slate-800 rounded border border-slate-700">${tx.type}</span></td>
-            <td class="p-3 font-semibold text-emerald-400">฿${tx.amount.toLocaleString(undefined, {minimumFractionDigits: 2})}</td>
+            <td class="p-3 font-semibold text-emerald-400">฿${(Number(tx.amount) || 0).toLocaleString(undefined, {minimumFractionDigits: 2})}</td>
             <td class="p-3 text-slate-400">${tx.guarantor || '-'}</td>
             <td class="p-3 text-right space-x-1">
               <button onclick="editTransaction(${originalIndex})" class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs px-2 py-1 rounded-lg transition border border-slate-700">Edit</button>
@@ -3064,7 +3259,7 @@
       let calculatedTotalInterest = 0;
       transactions.forEach(tx => {
         if (!isLoanType(tx.type)) return;
-        const first = monthOfDate(tx.date);
+        const first = getTxCycle(tx);
         if (!first) return;
         const rate = tx.type === 'Non-Member Loan' ? 0.05 : 0.03;
         const term = Math.min(8, Math.max(1, tx.termMonths || 4));
@@ -3136,31 +3331,20 @@
           });
         }
 
-        const catchRows = list
-          .map(acc => {
-            const due = Number(acc.catchUpDue) || 0;
-            const paid = getCatchUpPaid(acc.id);
-            const rem = due > 0 ? Math.max(0, r2(due - paid)) : 0;
-            return { acc, due, paid, rem, isPaid: due > 0 && rem <= 0.005 };
-          })
-          .filter(x => x.due > 0);
-
+        const catchRows = list.map(acc => ({ acc, rem: getCatchUpRemaining(acc) })).filter(x => x.rem > 0);
         if (catchRows.length > 0) {
-          summary += `\n----------------------------------\n\nCATCH-UP SHARES (NEW ACCOUNTS)\n`;
-          catchRows.forEach(({ acc, due, isPaid }, index) => {
-            summary += `${index + 1}. ${acc.id} - ${fmtTHB(due)}${isPaid ? '✅' : ''}\n`;
+          summary += `\n----------------------------------\n\nCATCH-UP SHARES DUE (NEW ACCOUNTS)\n`;
+          catchRows.forEach(({ acc, rem }, index) => {
+            summary += `${index + 1}. ${acc.id} - ${fmtTHB(rem)}\n`;
           });
         }
 
         const c = computeCollection(activeMonthVal);
-        const totalCatchUpAll = catchRows.reduce((s, x) => s + x.due, 0);
-        const grandTotalNotice = c.shareCollectable + c.loanCollectable + totalCatchUpAll;
-
         summary += `\n----------------------------------\nTOTAL BREAKDOWN\n`;
-        summary += `- Total Share Contribution: ${fmtTHB(c.shareCollectable)}\n`;
-        summary += `- Total Loan Collection: ${fmtTHB(c.loanCollectable)}\n`;
-        if (totalCatchUpAll > 0) summary += `- Total Catch-up Shares: ${fmtTHB(totalCatchUpAll)}\n`;
-        summary += `- TOTAL FUNDS: ${fmtTHB(grandTotalNotice)}\n`;
+        summary += `• Total Share Contribution: ${fmtTHB(c.shareCollectable)}\n`;
+        summary += `• Total Loan Collection: ${fmtTHB(c.loanCollectable)}\n`;
+        if (c.catchUp > 0) summary += `• Total Catch-up Shares: ${fmtTHB(c.catchUp)}\n`;
+        summary += `• TOTAL FUNDS: ${fmtTHB(c.grandCollectable)}\n`;
       }
 
       const summaryBox = document.getElementById('group-summary-text');
@@ -3220,6 +3404,7 @@
     }
 
     function refreshAllViews() {
+      normalizeTransactions();
       const activeMonthInput = document.getElementById('active-month');
       const activeMonthVal = activeMonthInput ? activeMonthInput.value : '';
       if (activeMonthVal) {

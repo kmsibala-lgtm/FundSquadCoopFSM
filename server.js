@@ -529,7 +529,7 @@ const AUDIT_LABELS = {
 
 app.get('/api/audit', requireRole('admin'), wrap(async (req, res) => {
   const limit = Math.min(500, Math.max(1, parseInt(req.query.limit, 10) || 200));
-  const filter = {};
+  const filter = { action: { $ne: 'STATE_SAVE' } };   // every save is already described by the app's own entries
   const before = req.query.before ? new Date(req.query.before) : null;
   if (before && !isNaN(before)) filter.createdAt = { $lt: before };
   const q = String(req.query.q || '').trim().slice(0, 80);
