@@ -1937,9 +1937,30 @@
       return { interestPortion: r2(interest), principalPortion: r2(principal) };
     }
 
+    function getCycleCatchUpCollected(activeMonthVal) {
+      let paid = 0;
+      transactions.forEach(tx => {
+        if (tx.type === 'Catch-up Share' && getTxCycle(tx) === activeMonthVal) {
+          paid += Number(tx.amount) || 0;
+        }
+      });
+      return r2(paid);
+    }
+
     function computeCollection(activeMonthVal) {
       const list = getSortedAccounts().filter(a => isAccountActiveInCycle(a, activeMonthVal));
-      const c = { accounts: list.length, shareCollectable: 0, shareCollected: 0, loanCollectable: 0, loanCollected: 0, loanCount: 0, catchUp: 0 };
+      const c = {
+        accounts: list.length,
+        shareCollectable: 0,
+        shareCollected: 0,
+        loanCollectable: 0,
+        loanCollected: 0,
+        loanCount: 0,
+        catchUp: 0,
+        catchUpAccounts: 0,
+        catchUpCollected: getCycleCatchUpCollected(activeMonthVal)
+      };
+
       list.forEach(acc => {
         c.shareCollectable += SHARE_PER_ACCOUNT;
         c.shareCollected += Math.min(getAccountShareStatus(acc, activeMonthVal).paid, SHARE_PER_ACCOUNT);
@@ -1950,10 +1971,38 @@
           c.loanCollected += Math.min(info.paid, info.total);
         }
       });
-      getSortedAccounts().forEach(acc => { c.catchUp += getCatchUpRemaining(acc); });
-      c.grandCollectable = c.shareCollectable + c.loanCollectable + c.catchUp;
-      c.grandCollected = c.shareCollected + c.loanCollected;
+
+      getSortedAccounts().forEach(acc => {
+        const rem = getCatchUpRemaining(acc);
+        if (rem > 0) {
+          c.catchUp += rem;
+          c.catchUpAccounts += 1;
+        }
+      });
+
+      c.grandCollectable = r2(c.shareCollectable + c.loanCollectable + c.catchUp);
+      c.grandCollected = r2(c.shareCollected + c.loanCollected + c.catchUpCollected);
       return c;
+    }
+
+    function fillCollectionCards(activeMonthVal) {
+      const c = computeCollection(activeMonthVal);
+      const set = (id, text) => { const el = document.getElementById(id); if (el) el.innerText = text; };
+      ['sum', 'ntc'].forEach(p => {
+        set(`${p}-share`, fmtTHB(c.shareCollectable));
+        set(
+          `${p}-share-sub`,
+          `${c.accounts} account${c.accounts === 1 ? '' : 's'} × ${fmtTHB(SHARE_PER_ACCOUNT)} • Collected ${fmtTHB(c.shareCollected)}` +
+          (c.catchUp > 0 ? ` • + Catch-up due ${fmtTHB(c.catchUp)} (${c.catchUpAccounts} acct${c.catchUpAccounts === 1 ? '' : 's'})` : '')
+        );
+        set(`${p}-loan`, fmtTHB(c.loanCollectable));
+        set(`${p}-loan-sub`, `${c.loanCount} loan${c.loanCount === 1 ? '' : 's'} due this month • Collected ${fmtTHB(c.loanCollected)}`);
+        set(`${p}-grand`, fmtTHB(c.grandCollectable));
+        set(
+          `${p}-grand-sub`,
+          `Collected ${fmtTHB(c.grandCollected)} (incl. ${fmtTHB(c.catchUpCollected)} catch-up) • Still to collect ${fmtTHB(Math.max(0, c.grandCollectable - c.grandCollected))}`
+        );
+      });
     }
 
     function fillCollectionCards(activeMonthVal) {
@@ -3331,11 +3380,21 @@
           });
         }
 
-        const catchRows = list.map(acc => ({ acc, rem: getCatchUpRemaining(acc) })).filter(x => x.rem > 0);
+        const catchRows = list
+          .map(acc => {
+            const due = Number(acc.catchUpDue) || 0;
+            const paid = getCatchUpPaid(acc.id);
+            const rem = Math.max(0, r2(due - paid));
+            return { acc, due, paid, rem };
+          })
+          .filter(x => x.due > 0);
+
         if (catchRows.length > 0) {
           summary += `\n----------------------------------\n\nCATCH-UP SHARES DUE (NEW ACCOUNTS)\n`;
-          catchRows.forEach(({ acc, rem }, index) => {
-            summary += `${index + 1}. ${acc.id} - ${fmtTHB(rem)}\n`;
+          catchRows.forEach(({ acc, due, paid, rem }, index) => {
+            const isPaid = rem <= 0.005;
+            const mark = isPaid ? '✅' : (paid > 0 ? `[ ] (paid ${fmtTHB(paid)})` : '[ ]');
+            summary += `${index + 1}. ${acc.id} - ${fmtTHB(due)} ${mark}\n`;
           });
         }
 
